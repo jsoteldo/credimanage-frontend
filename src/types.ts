@@ -32,7 +32,7 @@ export type CurrentView =
   | 'receipt-config';
 
 export type ClientStatus = 'Activo' | 'Desactivado';
-export type PaymentPeriod = 'Semanal' | 'Quincenal' | 'Mensual' | 'Día Fijo';
+export type PaymentPeriod = 'Semanal' | 'Quincenal' | 'Mensual' | 'Día Fijo' | 'Cada 20 días';
 
 export interface Client {
   id: string;
@@ -58,7 +58,7 @@ export interface Client {
 
 export type OperationStatus = 'Activo' | 'Anulado';
 
-export type PaymentFrequency = 'Semanal' | 'Quincenal' | 'Mensual';
+export type PaymentFrequency = 'Semanal' | 'Cada 20 días' | 'Cada20Dias' | 'Quincenal' | 'Mensual';
 export type InstallmentStatus = 'Pendiente' | 'Pagada' | 'Parcial' | 'Vencida' | 'Anulada';
 export type LoanStatus = 'Activo' | 'Pagado' | 'Vencido' | 'Anulado';
 

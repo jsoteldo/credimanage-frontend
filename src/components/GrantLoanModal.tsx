@@ -5,6 +5,8 @@ import {
   calculateDueDate,
   formatCurrency,
   formatSpanishDate,
+  getLocalTodayStr,
+  getMinAllowedDueDateStr,
 } from '../utils/loanCalculations';
 import { LoanScheduleModal } from './LoanScheduleModal';
 import { ClientSelector } from './ClientSelector';
@@ -42,7 +44,8 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
   onSubmit,
   onClientCreated,
 }) => {
-  const getTodayString = () => new Date().toISOString().split('T')[0];
+  const todayStr = useMemo(() => getLocalTodayStr(), []);
+  const minAllowedDate = useMemo(() => getMinAllowedDueDateStr(), []);
 
   const prevIsOpen = useRef(false);
   const prevInitialClientId = useRef(initialClientId);
@@ -53,12 +56,13 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
   const [interestRate, setInterestRate] = useState<number | string>('10');
   const [installmentsCount, setInstallmentsCount] = useState<number | string>('5');
   const [frequency, setFrequency] = useState<PaymentFrequency>('Mensual');
-  const [firstDueDate, setFirstDueDate] = useState(getTodayString());
+  const [firstDueDate, setFirstDueDate] = useState(todayStr);
   const [product, setProduct] = useState('Crédito con intereses');
   const [ticketNumber, setTicketNumber] = useState('');
   const [notes, setNotes] = useState('');
 
   const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [showPastDateConfirm, setShowPastDateConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,18 +84,19 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
 
         const nextDate = new Date();
         nextDate.setDate(nextDate.getDate() + 30);
-        setFirstDueDate(nextDate.toISOString().split('T')[0]);
+        setFirstDueDate(getLocalTodayStr(nextDate));
 
         setProduct('Crédito otorgado con intereses');
         setTicketNumber(`CR-${Math.floor(100000 + Math.random() * 900000)}`);
         setNotes('');
         setError(null);
         setShowScheduleModal(false);
+        setShowPastDateConfirm(false);
       }
     }
     prevIsOpen.current = isOpen;
     prevInitialClientId.current = initialClientId;
-  }, [isOpen, initialClientId]);
+  }, [isOpen, initialClientId, clients]);
 
   // Keep selectedClient synced with clients array if balance/limit changes
   useEffect(() => {
@@ -113,17 +118,22 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
     const date = new Date();
     if (newFreq === 'Semanal') {
       date.setDate(date.getDate() + 7);
+    } else if (newFreq === 'Cada 20 días' || (newFreq as string) === 'Cada20Dias') {
+      date.setDate(date.getDate() + 20);
     } else if (newFreq === 'Quincenal') {
       date.setDate(date.getDate() + 15);
     } else {
       date.setDate(date.getDate() + 30);
     }
-    setFirstDueDate(date.toISOString().split('T')[0]);
+    setFirstDueDate(getLocalTodayStr(date));
   };
 
   const numCapital = parseFloat(String(capital)) || 0;
   const numInterestRate = parseFloat(String(interestRate)) || 0;
   const numInstallments = parseInt(String(installmentsCount), 10) || 1;
+
+  const isDateBeyondLimit = Boolean(firstDueDate && firstDueDate < minAllowedDate);
+  const isPastDate = Boolean(firstDueDate && firstDueDate < todayStr && !isDateBeyondLimit);
 
   const loanCalculation = useMemo(() => {
     return calculateLoanSchedule({
@@ -131,13 +141,70 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
       interestRate: numInterestRate,
       installmentsCount: numInstallments,
       frequency,
-      firstDueDate: firstDueDate || getTodayString(),
+      firstDueDate: firstDueDate || todayStr,
     });
-  }, [numCapital, numInterestRate, numInstallments, frequency, firstDueDate]);
+  }, [numCapital, numInterestRate, numInstallments, frequency, firstDueDate, todayStr]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const executeGrantLoan = async () => {
+    if (isSubmittingRef.current) return;
+    setError(null);
+
+    if (!selectedClient) {
+      setError('Debe seleccionar un cliente activo');
+      return;
+    }
+
+    if (selectedClient.status === 'Desactivado') {
+      setError('No se puede otorgar crédito a un cliente desactivado');
+      return;
+    }
+
+    if (numCapital <= 0) {
+      setError('El capital prestado debe ser mayor a S/ 0.00');
+      return;
+    }
+
+    if (numInstallments < 1) {
+      setError('El número de cuotas debe ser al menos 1');
+      return;
+    }
+
+    if (isDateBeyondLimit) {
+      setError('La primera fecha de vencimiento no puede ser anterior a 15 días respecto a la fecha actual.');
+      return;
+    }
+
+    isSubmittingRef.current = true;
+    setLoading(true);
+    try {
+      await onSubmit(selectedClient.id, {
+        capital: loanCalculation.capital,
+        interestRate: loanCalculation.interestRate,
+        interestAmount: loanCalculation.interestAmount,
+        totalAmount: loanCalculation.totalAmount,
+        installmentsCount: loanCalculation.installmentsCount,
+        installmentAmount: loanCalculation.installmentAmount,
+        frequency: loanCalculation.frequency,
+        firstDueDate: loanCalculation.firstDueDate,
+        product: product.trim() || undefined,
+        ticketNumber: ticketNumber.trim() || undefined,
+        notes: notes.trim() || undefined,
+        date: todayStr,
+      });
+      setShowPastDateConfirm(false);
+      onClose();
+    } catch (err: any) {
+      setError(err.message || 'Error al otorgar crédito con intereses');
+      setShowPastDateConfirm(false);
+    } finally {
+      isSubmittingRef.current = false;
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmittingRef.current) return;
     setError(null);
@@ -162,30 +229,17 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
       return;
     }
 
-    isSubmittingRef.current = true;
-    setLoading(true);
-    try {
-      await onSubmit(selectedClient.id, {
-        capital: loanCalculation.capital,
-        interestRate: loanCalculation.interestRate,
-        interestAmount: loanCalculation.interestAmount,
-        totalAmount: loanCalculation.totalAmount,
-        installmentsCount: loanCalculation.installmentsCount,
-        installmentAmount: loanCalculation.installmentAmount,
-        frequency: loanCalculation.frequency,
-        firstDueDate: loanCalculation.firstDueDate,
-        product: product.trim() || undefined,
-        ticketNumber: ticketNumber.trim() || undefined,
-        notes: notes.trim() || undefined,
-        date: getTodayString(),
-      });
-      onClose();
-    } catch (err: any) {
-      setError(err.message || 'Error al otorgar crédito con intereses');
-    } finally {
-      isSubmittingRef.current = false;
-      setLoading(false);
+    if (isDateBeyondLimit) {
+      setError('La primera fecha de vencimiento no puede ser anterior a 15 días respecto a la fecha actual.');
+      return;
     }
+
+    if (isPastDate) {
+      setShowPastDateConfirm(true);
+      return;
+    }
+
+    executeGrantLoan();
   };
 
   return (
@@ -315,6 +369,7 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
                   className="w-full h-10 px-3 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition-all cursor-pointer"
                 >
                   <option value="Semanal">Semanal (cada 7 días)</option>
+                  <option value="Cada 20 días">Cada 20 días</option>
                   <option value="Quincenal">Quincenal (cada 15 días)</option>
                   <option value="Mensual">Mensual (cada 30 días)</option>
                 </select>
@@ -322,18 +377,57 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
 
               {/* First Due Date */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700">
+                <label htmlFor="firstDueDate" className="block text-xs font-bold text-slate-700">
                   Primera Fecha de Vencimiento *
                 </label>
                 <input
+                  id="firstDueDate"
                   type="date"
+                  min={minAllowedDate}
                   value={firstDueDate}
                   onChange={(e) => setFirstDueDate(e.target.value)}
-                  className="w-full h-10 px-3 border border-slate-200 rounded-xl bg-slate-50 text-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition-all cursor-pointer"
+                  className={`w-full h-10 px-3 border rounded-xl bg-slate-50 text-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:bg-white transition-all cursor-pointer ${
+                    isDateBeyondLimit
+                      ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/20'
+                      : isPastDate
+                      ? 'border-amber-300 focus:border-amber-500 focus:ring-amber-500/20'
+                      : 'border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20'
+                  }`}
                   required
                 />
               </div>
             </div>
+
+            {/* Visual Warning for Past Date within 15 days */}
+            {isPastDate && (
+              <div className="p-3 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs flex items-start gap-2.5">
+                <span className="material-symbols-outlined text-amber-600 text-[20px] shrink-0 mt-0.5">
+                  warning
+                </span>
+                <div className="space-y-0.5">
+                  <p className="font-bold">
+                    Estás registrando una primera fecha de vencimiento anterior a la fecha actual.
+                  </p>
+                  <p className="text-amber-700 font-medium">
+                    Solo se permite retroceder hasta 15 días durante la creación inicial del crédito.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Visual Error for Date Beyond 15 days Limit */}
+            {isDateBeyondLimit && (
+              <div className="p-3 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs flex items-start gap-2.5">
+                <span className="material-symbols-outlined text-rose-600 text-[20px] shrink-0 mt-0.5">
+                  error
+                </span>
+                <div className="space-y-0.5">
+                  <p className="font-bold">
+                    La primera fecha de vencimiento no puede ser anterior a 15 días respecto a la fecha actual.
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Real-time Financial Breakdown Box */}
             <div className="p-4 bg-indigo-50/70 rounded-2xl border border-indigo-100 space-y-3 text-xs">
@@ -441,7 +535,7 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
               </button>
               <button
                 type="submit"
-                disabled={loading || !selectedClient || numCapital <= 0}
+                disabled={loading || !selectedClient || numCapital <= 0 || isDateBeyondLimit}
                 className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">done</span>
@@ -451,6 +545,59 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
           </form>
         </div>
       </div>
+
+      {/* Confirmation Modal for Retroactive Due Date */}
+      {showPastDateConfirm && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[24px]">event_repeat</span>
+              </div>
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
+                  Confirmar Fecha de Vencimiento
+                </h3>
+                <p className="text-xs text-slate-500 font-medium">
+                  Fecha retroactiva permitida (hasta 15 días)
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-amber-50/80 border border-amber-200/90 rounded-2xl text-xs text-amber-950 space-y-1.5 leading-relaxed">
+              <p>
+                Has seleccionado <strong className="font-extrabold text-slate-900 font-mono text-[13px]">{formatSpanishDate(firstDueDate)}</strong> como primera fecha de vencimiento.
+              </p>
+              <p className="font-bold text-amber-800">
+                Esta fecha es anterior a hoy.
+              </p>
+              <p className="text-slate-600 pt-1">
+                ¿Deseas continuar?
+              </p>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowPastDateConfirm(false)}
+                disabled={loading}
+                className="px-4 py-2.5 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-center"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={executeGrantLoan}
+                disabled={loading}
+                className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">done</span>
+                <span>{loading ? 'Otorgando crédito...' : 'Continuar y Crear Crédito'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Reused LoanScheduleModal */}
       {showScheduleModal && (

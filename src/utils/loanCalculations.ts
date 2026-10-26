@@ -11,7 +11,8 @@ export function round2(num: number): number {
  * Formats a number to Peruvian currency string (S/ 1,234.56)
  */
 export function formatCurrency(amount: number): string {
-  return `S/ ${amount.toLocaleString('es-PE', {
+  const safeAmount = typeof amount === 'number' && !isNaN(amount) ? amount : 0;
+  return `S/ ${safeAmount.toLocaleString('es-PE', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -34,6 +35,8 @@ export function calculateDueDate(firstDueDateStr: string, index: number, frequen
 
   if (frequency === 'Semanal') {
     date.setDate(date.getDate() + 7 * index);
+  } else if (frequency === 'Cada 20 días' || (frequency as string) === 'Cada20Dias') {
+    date.setDate(date.getDate() + 20 * index);
   } else if (frequency === 'Quincenal') {
     const lastDayOfInitialMonth = new Date(year, month + 1, 0).getDate();
     const isCommercialAnchor = day === 15 || day === lastDayOfInitialMonth;
@@ -105,6 +108,31 @@ export interface LoanCalculationResult {
 }
 
 /**
+ * Returns today's date formatted as YYYY-MM-DD in the local system timezone without UTC shifts.
+ */
+export function getLocalTodayStr(d: Date = new Date()): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Returns the minimum allowed due date string (today - 15 calendar days) formatted as YYYY-MM-DD.
+ */
+export function getMinAllowedDueDateStr(referenceDate: Date = new Date(), daysBack: number = 15): string {
+  const minDate = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate() - daysBack
+  );
+  const year = minDate.getFullYear();
+  const month = String(minDate.getMonth() + 1).padStart(2, '0');
+  const day = String(minDate.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
  * Computes the full loan structure, financial sums, and installment schedule.
  */
 export function calculateLoanSchedule(params: LoanCalculationParams): LoanCalculationResult {
@@ -112,7 +140,8 @@ export function calculateLoanSchedule(params: LoanCalculationParams): LoanCalcul
   const interestRate = Math.max(0, params.interestRate);
   const installmentsCount = Math.max(1, Math.floor(params.installmentsCount || 1));
   const frequency = params.frequency || 'Mensual';
-  const firstDueDate = params.firstDueDate || new Date().toISOString().split('T')[0];
+  const todayStr = getLocalTodayStr();
+  const firstDueDate = params.firstDueDate || todayStr;
 
   // Financial formulas:
   // INTERÉS TOTAL = CAPITAL × PORCENTAJE DE INTERÉS / 100
@@ -126,7 +155,6 @@ export function calculateLoanSchedule(params: LoanCalculationParams): LoanCalcul
   const baseCapitalPerInstallment = round2(capital / installmentsCount);
   const baseInterestPerInstallment = round2(interestAmount / installmentsCount);
 
-  const todayStr = new Date().toISOString().split('T')[0];
   const installments: LoanInstallment[] = [];
 
   let accumulatedCapital = 0;

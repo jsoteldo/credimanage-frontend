@@ -108,6 +108,82 @@ describe('Financial Logic Characterization (loanCalculations.ts)', () => {
       const dueFeb = calculateDueDate('2025-01-31', 1, 'Mensual');
       expect(dueFeb).toBe('2025-02-28');
     });
+
+    describe('Cada 20 días frequency', () => {
+      it('A. calculates 5 installments from 01/11/2026 correctly (+20 days per index)', () => {
+        expect(calculateDueDate('2026-11-01', 0, 'Cada 20 días')).toBe('2026-11-01');
+        expect(calculateDueDate('2026-11-01', 1, 'Cada 20 días')).toBe('2026-11-21');
+        expect(calculateDueDate('2026-11-01', 2, 'Cada 20 días')).toBe('2026-12-11');
+        expect(calculateDueDate('2026-11-01', 3, 'Cada 20 días')).toBe('2026-12-31');
+        expect(calculateDueDate('2026-11-01', 4, 'Cada 20 días')).toBe('2027-01-20');
+
+        expect(calculateDueDate('2026-11-01', 1, 'Cada20Dias')).toBe('2026-11-21');
+      });
+
+      it('B. Cruce de febrero (bisiesto y no bisiesto)', () => {
+        // Año no bisiesto 2026 (Febrero tiene 28 días): 10/02/2026 + 20 días -> 02/03/2026
+        expect(calculateDueDate('2026-02-10', 0, 'Cada 20 días')).toBe('2026-02-10');
+        expect(calculateDueDate('2026-02-10', 1, 'Cada 20 días')).toBe('2026-03-02');
+        expect(calculateDueDate('2026-02-20', 1, 'Cada 20 días')).toBe('2026-03-12');
+
+        // Año bisiesto 2028 (Febrero tiene 29 días): 10/02/2028 + 20 días -> 01/03/2028
+        expect(calculateDueDate('2028-02-10', 1, 'Cada 20 días')).toBe('2028-03-01');
+      });
+
+      it('C. Cruce de año', () => {
+        // 25/12/2026 + 20 días -> 14/01/2027
+        expect(calculateDueDate('2026-12-25', 0, 'Cada 20 días')).toBe('2026-12-25');
+        expect(calculateDueDate('2026-12-25', 1, 'Cada 20 días')).toBe('2027-01-14');
+        // 31/12/2026 + 20 días -> 20/01/2027
+        expect(calculateDueDate('2026-12-31', 1, 'Cada 20 días')).toBe('2027-01-20');
+      });
+
+      it('D. Una sola cuota: solo primera fecha', () => {
+        const result = calculateLoanSchedule({
+          capital: 1500,
+          interestRate: 10,
+          installmentsCount: 1,
+          frequency: 'Cada 20 días',
+          firstDueDate: '2026-11-01',
+        });
+
+        expect(result.installments).toHaveLength(1);
+        expect(result.installments[0].installmentNumber).toBe(1);
+        expect(result.installments[0].dueDate).toBe('2026-11-01');
+      });
+
+      it('E. Mantener suma correcta del cronograma financiero con 5 cuotas Cada 20 días', () => {
+        const result = calculateLoanSchedule({
+          capital: 1000,
+          interestRate: 10,
+          installmentsCount: 5,
+          frequency: 'Cada 20 días',
+          firstDueDate: '2026-11-01',
+        });
+
+        expect(result.capital).toBe(1000);
+        expect(result.interestRate).toBe(10);
+        expect(result.interestAmount).toBe(100);
+        expect(result.totalAmount).toBe(1100);
+        expect(result.installmentsCount).toBe(5);
+        expect(result.installmentAmount).toBe(220);
+
+        expect(result.installments).toHaveLength(5);
+        expect(result.installments[0].dueDate).toBe('2026-11-01');
+        expect(result.installments[1].dueDate).toBe('2026-11-21');
+        expect(result.installments[2].dueDate).toBe('2026-12-11');
+        expect(result.installments[3].dueDate).toBe('2026-12-31');
+        expect(result.installments[4].dueDate).toBe('2027-01-20');
+
+        const sumCap = round2(result.installments.reduce((acc, i) => acc + i.capital, 0));
+        const sumInt = round2(result.installments.reduce((acc, i) => acc + i.interest, 0));
+        const sumTot = round2(result.installments.reduce((acc, i) => acc + i.amount, 0));
+
+        expect(sumCap).toBe(1000);
+        expect(sumInt).toBe(100);
+        expect(sumTot).toBe(1100);
+      });
+    });
   });
 
   describe('calculateLoanSchedule', () => {

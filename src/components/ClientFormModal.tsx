@@ -33,6 +33,8 @@ interface ClientFormModalProps {
   onReactivateClient?: (client: Client) => void;
   zIndexClass?: string;
   onOpenAddDebt?: (client: Client) => void;
+  context?: 'bank' | 'debt' | 'client' | string;
+  hideCreditConfiguration?: boolean;
 }
 
 export const ClientFormModal: React.FC<ClientFormModalProps> = ({
@@ -44,7 +46,10 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
   onReactivateClient,
   zIndexClass,
   onOpenAddDebt,
+  context,
+  hideCreditConfiguration,
 }) => {
+  const isBankContext = context === 'bank' || hideCreditConfiguration === true;
   // Client base info
   const [name, setName] = useState('');
   const [clientNumber, setClientNumber] = useState('');
@@ -209,12 +214,12 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
           clientNumber: clientNumber.trim(),
           address: address.trim(),
           phone: phone.trim(),
-          creditLimit: parsedCreditLimit,
-          paymentPeriod,
-          paymentDay: paymentDay.trim(),
-          nextDueDate: nextDueDate.trim(),
+          creditLimit: isBankContext ? 0 : parsedCreditLimit,
+          paymentPeriod: isBankContext ? 'Mensual' : paymentPeriod,
+          paymentDay: isBankContext ? '' : paymentDay.trim(),
+          nextDueDate: isBankContext ? '' : nextDueDate.trim(),
         },
-        initialDebtType !== 'none' ? initialCreditPayload : undefined
+        (!isBankContext && initialDebtType !== 'none') ? initialCreditPayload : undefined
       );
       onClose();
     } catch (err: any) {
@@ -272,7 +277,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
   const modalContent = (
     <>
       <div className={`fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center ${zIndexClass || 'z-50'} p-4 overflow-y-auto`}>
-        <div className="w-full max-w-2xl bg-white rounded-3xl border border-slate-200/80 shadow-2xl my-4 max-h-[92vh] flex flex-col overflow-hidden">
+        <div className={`w-full ${isBankContext ? 'max-w-xl' : 'max-w-2xl'} bg-white rounded-3xl border border-slate-200/80 shadow-2xl my-4 max-h-[92vh] flex flex-col overflow-hidden`}>
           {/* Modal Header */}
           <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/60 flex justify-between items-center shrink-0">
             <div>
@@ -282,7 +287,9 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
               <p className="text-xs font-medium text-slate-500 mt-0.5">
                 {initialClient
                   ? 'Modifique los datos de contacto, límite y periodos de cobro del cliente.'
-                  : 'Registre un nuevo cliente con opción de asignarle un crédito inicial con intereses.'}
+                  : isBankContext
+                    ? 'Registre los datos del cliente para el otorgamiento del crédito bancario.'
+                    : 'Registre un nuevo cliente con opción de asignarle un crédito inicial con intereses.'}
               </p>
             </div>
             <button
@@ -375,56 +382,58 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
               </div>
             </div>
 
-            {/* Credit Limit & Cobro Settings */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-200/80">
-              <div className="space-y-1">
-                <label htmlFor="credit-limit" className="block text-xs font-bold text-slate-700">
-                  Límite de Crédito (S/)
-                </label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-mono text-xs font-bold">
-                    S/
-                  </span>
+            {/* Credit Limit & Cobro Settings (Hidden in Bank Context) */}
+            {!isBankContext && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-200/80">
+                <div className="space-y-1">
+                  <label htmlFor="credit-limit" className="block text-xs font-bold text-slate-700">
+                    Límite de Crédito (S/)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-mono text-xs font-bold">
+                      S/
+                    </span>
+                    <input
+                      id="credit-limit"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={creditLimit}
+                      onChange={(e) => setCreditLimit(e.target.value)}
+                      placeholder="0.00"
+                      className="w-full h-10 pl-9 pr-3.5 border border-slate-200 rounded-xl bg-white text-slate-900 font-mono text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-right"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-slate-700">Periodo de Pago</label>
+                  <select
+                    value={paymentPeriod}
+                    onChange={(e) => setPaymentPeriod(e.target.value as PaymentPeriod)}
+                    className="w-full h-10 px-3 border border-slate-200 rounded-xl bg-white text-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
+                  >
+                    <option value="Semanal">Semanal</option>
+                    <option value="Quincenal">Quincenal</option>
+                    <option value="Mensual">Mensual</option>
+                    <option value="Día Fijo">Día Fijo al Mes</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-slate-700">Próxima Fecha de Cobro</label>
                   <input
-                    id="credit-limit"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={creditLimit}
-                    onChange={(e) => setCreditLimit(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full h-10 pl-9 pr-3.5 border border-slate-200 rounded-xl bg-white text-slate-900 font-mono text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-right"
+                    type="date"
+                    value={nextDueDate}
+                    onChange={(e) => setNextDueDate(e.target.value)}
+                    className="w-full h-10 px-3 border border-slate-200 rounded-xl bg-white text-slate-900 font-mono text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
                   />
                 </div>
               </div>
+            )}
 
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700">Periodo de Pago</label>
-                <select
-                  value={paymentPeriod}
-                  onChange={(e) => setPaymentPeriod(e.target.value as PaymentPeriod)}
-                  className="w-full h-10 px-3 border border-slate-200 rounded-xl bg-white text-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
-                >
-                  <option value="Semanal">Semanal</option>
-                  <option value="Quincenal">Quincenal</option>
-                  <option value="Mensual">Mensual</option>
-                  <option value="Día Fijo">Día Fijo al Mes</option>
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700">Próxima Fecha de Cobro</label>
-                <input
-                  type="date"
-                  value={nextDueDate}
-                  onChange={(e) => setNextDueDate(e.target.value)}
-                  className="w-full h-10 px-3 border border-slate-200 rounded-xl bg-white text-slate-900 font-mono text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
-                />
-              </div>
-            </div>
-
-            {/* SECCIÓN DE CRÉDITO / SALDO INICIAL (SOLO AL CREAR NUEVO CLIENTE) */}
-            {!initialClient && (
+            {/* SECCIÓN DE CRÉDITO / SALDO INICIAL (SOLO AL CREAR NUEVO CLIENTE FUERA DE BANCO) */}
+            {!initialClient && !isBankContext && (
               <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -599,6 +608,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                           className="w-full h-10 px-3 border border-slate-200 rounded-xl bg-white text-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
                         >
                           <option value="Semanal">Semanal (Cada 7 días)</option>
+                          <option value="Cada 20 días">Cada 20 días</option>
                           <option value="Quincenal">Quincenal (Cada 15 días)</option>
                           <option value="Mensual">Mensual (Cada 30 días)</option>
                         </select>

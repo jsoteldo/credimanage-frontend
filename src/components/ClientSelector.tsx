@@ -240,11 +240,11 @@ export const ClientSelector: React.FC<ClientSelectorProps> = ({
                     <span>
                       Disponible:{' '}
                       <strong className={`font-mono ${
-                        selectedClient.availableCredit !== null && selectedClient.availableCredit <= 0
+                        selectedClient.creditLimit > 0 && selectedClient.availableCredit != null && selectedClient.availableCredit <= 0
                           ? 'text-rose-600'
                           : 'text-emerald-600'
                       }`}>
-                        {selectedClient.availableCredit !== null
+                        {selectedClient.creditLimit > 0 && selectedClient.availableCredit != null
                           ? formatCurrency(selectedClient.availableCredit)
                           : 'Sin límite'}
                       </strong>
@@ -488,6 +488,8 @@ export const ClientSelector: React.FC<ClientSelectorProps> = ({
           onClose={() => setShowNewClientModal(false)}
           onSubmit={handleCreateClient}
           initialClient={null}
+          context={mode}
+          hideCreditConfiguration={mode === 'bank'}
           zIndexClass="z-[60]"
         />
       )}
