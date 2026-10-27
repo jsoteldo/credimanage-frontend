@@ -388,7 +388,10 @@ export interface InventoryStockItem {
     type: InventoryMovementType;
     quantity: number;
     createdAt: string;
+    reason?: string | null;
     notes?: string | null;
+    referenceType?: string | null;
+    referenceId?: string | null;
   } | null;
   locationBreakdown?: {
     locationId: string;

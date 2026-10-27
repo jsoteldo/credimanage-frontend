@@ -11,6 +11,7 @@ interface SetMinimumStockModalProps {
   initialMinStock?: number;
   currentStock?: number;
   onSuccess: () => void;
+  zIndexClass?: string;
 }
 
 export const SetMinimumStockModal: React.FC<SetMinimumStockModalProps> = ({
@@ -22,6 +23,7 @@ export const SetMinimumStockModal: React.FC<SetMinimumStockModalProps> = ({
   initialMinStock = 0,
   currentStock = 0,
   onSuccess,
+  zIndexClass = 'z-50',
 }) => {
   const [selectedLocationId, setSelectedLocationId] = useState<string>('');
   const [minimumStock, setMinimumStock] = useState<number | ''>(0);
@@ -41,6 +43,25 @@ export const SetMinimumStockModal: React.FC<SetMinimumStockModalProps> = ({
       setError(null);
     }
   }, [isOpen, product, initialLocationId, initialMinStock, locations]);
+
+  // Handle ESC key to close only this modal
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen || !product) return null;
 
@@ -86,8 +107,18 @@ export const SetMinimumStockModal: React.FC<SetMinimumStockModalProps> = ({
   const isNegative = currentStock < 0;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden flex flex-col">
+    <div
+      className={`fixed inset-0 ${zIndexClass} bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-3">

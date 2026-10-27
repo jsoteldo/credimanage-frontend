@@ -11,7 +11,7 @@ interface LocationsViewProps {
   onEditLocation: (loc: Location, initialTab?: 'details' | 'registers') => void;
   onDeactivateLocation: (loc: Location) => Promise<void>;
   onReactivateLocation: (loc: Location) => Promise<void>;
-  onRefreshData: () => void;
+  onRefreshData?: () => void;
   onOpenStoreRegisters?: (loc: Location) => void;
 }
 
@@ -20,9 +20,9 @@ export const LocationsView: React.FC<LocationsViewProps> = ({
   currentUser,
   onNewLocation,
   onEditLocation,
-  onDeactivateLocation,
-  onReactivateLocation,
-  onRefreshData,
+  onDeactivateLocation: _onDeactivateLocation,
+  onReactivateLocation: _onReactivateLocation,
+  onRefreshData: _onRefreshData,
   onOpenStoreRegisters,
 }) => {
   const [filterType, setFilterType] = useState<'all' | 'STORE' | 'WAREHOUSE'>('all');
@@ -65,25 +65,15 @@ export const LocationsView: React.FC<LocationsViewProps> = ({
         title="Tiendas y Almacenes"
         subtitle="Configuración de puntos de venta, depósitos físicos y cajas registradoras."
         actions={
-          <>
+          allowManage ? (
             <button
-              onClick={onRefreshData}
-              className="p-2.5 bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-2xl text-xs font-bold transition-all shadow-2xs cursor-pointer"
-              title="Recargar ubicaciones"
+              onClick={onNewLocation}
+              className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm hover:shadow-md cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px]">refresh</span>
+              <span className="material-symbols-outlined text-[20px]">store</span>
+              <span>Nueva Ubicación</span>
             </button>
-
-            {allowManage && (
-              <button
-                onClick={onNewLocation}
-                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm hover:shadow-md cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[20px]">store</span>
-                <span>Nueva Ubicación</span>
-              </button>
-            )}
-          </>
+          ) : undefined
         }
       />
 

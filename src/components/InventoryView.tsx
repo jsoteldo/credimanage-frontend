@@ -69,6 +69,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [showTransferModal, setShowTransferModal] = useState<boolean>(false);
   const [showMinStockModal, setShowMinStockModal] = useState<boolean>(false);
   const [showDetailModal, setShowDetailModal] = useState<boolean>(false);
+  const [detailRefreshTrigger, setDetailRefreshTrigger] = useState<number>(0);
 
   // Modal context product/location
   const [selectedModalProduct, setSelectedModalProduct] = useState<Product | null>(null);
@@ -199,6 +200,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setModalInitialMinStock(currentMin);
     setModalCurrentStock(currentStock);
     setShowMinStockModal(true);
+  };
+
+  // Handler for inventory operations (Add, Adjust, Transfer, SetMinStock)
+  // Refreshes general view AND triggers instant reload in detail modal without stale data
+  const handleOperationSuccess = () => {
+    setDetailRefreshTrigger((prev) => prev + 1);
+    loadInventoryData();
+    if (onRefreshData) {
+      onRefreshData();
+    }
   };
 
   // Helper for status badge rendering
@@ -617,7 +628,27 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         />
       )}
 
-      {/* MODALS */}
+      {/* MODALS: Detail Modal is rendered with z-50, and secondary action modals render over it with z-[60] when opened from detail */}
+      <InventoryProductDetailModal
+        isOpen={showDetailModal}
+        onClose={() => {
+          setShowDetailModal(false);
+          setSelectedModalProduct(null);
+        }}
+        productId={selectedModalProduct?.id || null}
+        locations={locations}
+        currentUser={currentUser}
+        refreshTrigger={detailRefreshTrigger}
+        isNestedActive={showAddModal || showAdjustModal || showTransferModal || showMinStockModal}
+        zIndexClass="z-50"
+        onOpenAddInventory={(p, locId) => handleOpenAdd(p, locId)}
+        onOpenAdjustInventory={(p, locId) => handleOpenAdjust(p, locId)}
+        onOpenTransferInventory={(p, fromLocId) => handleOpenTransfer(p, fromLocId)}
+        onOpenSetMinStock={(p, locId, curMin, curStock) =>
+          handleOpenSetMinStock(p, locId, curMin, curStock)
+        }
+      />
+
       <AddInventoryModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
@@ -625,7 +656,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         products={products}
         selectedLocationId={modalLocationId || selectedLocationId}
         preselectedProduct={selectedModalProduct}
-        onSuccess={loadInventoryData}
+        onSuccess={handleOperationSuccess}
+        zIndexClass={showDetailModal ? 'z-[60]' : 'z-50'}
       />
 
       <AdjustInventoryModal
@@ -635,7 +667,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         products={products}
         selectedLocationId={modalLocationId || selectedLocationId}
         preselectedProduct={selectedModalProduct}
-        onSuccess={loadInventoryData}
+        onSuccess={handleOperationSuccess}
+        zIndexClass={showDetailModal ? 'z-[60]' : 'z-50'}
       />
 
       <TransferInventoryModal
@@ -645,7 +678,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         products={products}
         selectedLocationId={modalLocationId || selectedLocationId}
         preselectedProduct={selectedModalProduct}
-        onSuccess={loadInventoryData}
+        onSuccess={handleOperationSuccess}
+        zIndexClass={showDetailModal ? 'z-[60]' : 'z-50'}
       />
 
       <SetMinimumStockModal
@@ -656,21 +690,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         locationId={modalLocationId}
         initialMinStock={modalInitialMinStock}
         currentStock={modalCurrentStock}
-        onSuccess={loadInventoryData}
-      />
-
-      <InventoryProductDetailModal
-        isOpen={showDetailModal}
-        onClose={() => setShowDetailModal(false)}
-        productId={selectedModalProduct?.id || null}
-        locations={locations}
-        currentUser={currentUser}
-        onOpenAddInventory={(p, locId) => handleOpenAdd(p, locId)}
-        onOpenAdjustInventory={(p, locId) => handleOpenAdjust(p, locId)}
-        onOpenTransferInventory={(p, fromLocId) => handleOpenTransfer(p, fromLocId)}
-        onOpenSetMinStock={(p, locId, curMin, curStock) =>
-          handleOpenSetMinStock(p, locId, curMin, curStock)
-        }
+        onSuccess={handleOperationSuccess}
+        zIndexClass={showDetailModal ? 'z-[60]' : 'z-50'}
       />
     </div>
   );

@@ -10,6 +10,7 @@ interface AdjustInventoryModalProps {
   selectedLocationId?: string;
   preselectedProduct?: Product | null;
   onSuccess: () => void;
+  zIndexClass?: string;
 }
 
 export const AdjustInventoryModal: React.FC<AdjustInventoryModalProps> = ({
@@ -20,6 +21,7 @@ export const AdjustInventoryModal: React.FC<AdjustInventoryModalProps> = ({
   selectedLocationId,
   preselectedProduct,
   onSuccess,
+  zIndexClass = 'z-50',
 }) => {
   const [locationId, setLocationId] = useState<string>('');
   const [barcodeInput, setBarcodeInput] = useState<string>('');
@@ -70,6 +72,25 @@ export const AdjustInventoryModal: React.FC<AdjustInventoryModalProps> = ({
       }, 100);
     }
   }, [isOpen, selectedLocationId, preselectedProduct, locations]);
+
+  // Handle ESC key to close only this modal
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, [isOpen, onClose]);
 
   // Fetch current stock
   useEffect(() => {
@@ -205,8 +226,18 @@ export const AdjustInventoryModal: React.FC<AdjustInventoryModalProps> = ({
   const selectedProduct = physicalProducts.find((p) => p.id === selectedProductId);
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh]">
+    <div
+      className={`fixed inset-0 ${zIndexClass} bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-3">

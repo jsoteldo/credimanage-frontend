@@ -163,13 +163,12 @@ export const DepartmentsView: React.FC<DepartmentsViewProps> = ({
               <th className="py-3.5 px-4">Descripción</th>
               <th className="py-3.5 px-4 text-center">Productos Asociados</th>
               <th className="py-3.5 px-4 text-center">Estado</th>
-              {allowManage && <th className="py-3.5 px-4 text-right">Acciones</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-xs">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={allowManage ? 5 : 4} className="py-10 text-center text-slate-400">
+                <td colSpan={4} className="py-10 text-center text-slate-400">
                   No hay departamentos registrados.
                 </td>
               </tr>
@@ -213,21 +212,6 @@ export const DepartmentsView: React.FC<DepartmentsViewProps> = ({
                       {dept.active ? 'Activo' : 'Inactivo'}
                     </span>
                   </td>
-                  {allowManage && (
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEditDepartment(dept);
-                        }}
-                        title="Editar departamento"
-                        className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">edit</span>
-                      </button>
-                    </td>
-                  )}
                 </tr>
               ))
             )}

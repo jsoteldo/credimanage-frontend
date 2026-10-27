@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Location, Product, InventoryMovement, InventoryMovementType } from '../types';
 import { api } from '../services/api';
+import { formatMovementReasonAndRef } from '../utils/inventoryMovementFormat';
+import { InventoryMovementDetailModal } from './InventoryMovementDetailModal';
 
 interface InventoryMovementsTableProps {
   locations: Location[];
@@ -24,6 +26,8 @@ export const InventoryMovementsTable: React.FC<InventoryMovementsTableProps> = (
   const [totalPages, setTotalPages] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedMovementForDetail, setSelectedMovementForDetail] =
+    useState<InventoryMovement | null>(null);
 
   const activeLocations = locations.filter((l) => l.active);
 
@@ -248,7 +252,7 @@ export const InventoryMovementsTable: React.FC<InventoryMovementsTableProps> = (
                   <th className="px-4 py-3 text-right">Cantidad</th>
                   <th className="px-4 py-3 text-right">Anterior</th>
                   <th className="px-4 py-3 text-right">Resultante</th>
-                  <th className="px-4 py-3">Referencia / Motivo</th>
+                  <th className="px-4 py-3">Motivo / Ref</th>
                   <th className="px-4 py-3">Usuario</th>
                 </tr>
               </thead>
@@ -260,9 +264,16 @@ export const InventoryMovementsTable: React.FC<InventoryMovementsTableProps> = (
                       color: 'bg-slate-100 text-slate-700 border-slate-200',
                     };
                   const isPositive = mov.quantity > 0;
+                  const { primaryReason, referenceLabel, hasNotes, notes } =
+                    formatMovementReasonAndRef(mov);
 
                   return (
-                    <tr key={mov.id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr
+                      key={mov.id}
+                      onClick={() => setSelectedMovementForDetail(mov)}
+                      className="hover:bg-slate-50/70 transition-colors cursor-pointer select-none"
+                      title="Clic para ver detalle completo del movimiento"
+                    >
                       <td className="px-4 py-3 text-slate-500 whitespace-nowrap text-[11px] font-mono">
                         {new Date(mov.createdAt).toLocaleDateString('es-PE', {
                           day: '2-digit',
@@ -273,7 +284,7 @@ export const InventoryMovementsTable: React.FC<InventoryMovementsTableProps> = (
                         })}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="font-bold text-slate-900 block truncate max-w-[200px]">
+                        <span className="font-bold text-slate-900 block truncate max-w-[200px]" title={mov.productName}>
                           {mov.productName}
                         </span>
                         <span className="text-[10px] font-mono text-slate-400">
@@ -310,12 +321,24 @@ export const InventoryMovementsTable: React.FC<InventoryMovementsTableProps> = (
                         </span>
                       </td>
                       <td className="px-4 py-3 text-slate-600 text-[11px] max-w-[220px]">
-                        <span className="block truncate font-medium text-slate-800">
-                          {mov.reason || mov.notes || '-'}
+                        <span
+                          className="block truncate font-semibold text-slate-800"
+                          title={primaryReason}
+                        >
+                          {primaryReason}
                         </span>
-                        {mov.referenceId && (
+                        {referenceLabel && (
                           <span className="text-[10px] font-mono text-indigo-600 block truncate">
-                            Ref: {mov.referenceId}
+                            {referenceLabel}
+                          </span>
+                        )}
+                        {hasNotes && (
+                          <span
+                            className="inline-flex items-center gap-0.5 text-[10px] text-slate-400 hover:text-indigo-600 mt-0.5"
+                            title={notes || undefined}
+                          >
+                            <span className="material-symbols-outlined text-[13px]">notes</span>
+                            <span className="truncate max-w-[150px]">{notes}</span>
                           </span>
                         )}
                       </td>
@@ -338,11 +361,13 @@ export const InventoryMovementsTable: React.FC<InventoryMovementsTableProps> = (
                   color: 'bg-slate-100 text-slate-700 border-slate-200',
                 };
               const isPositive = mov.quantity > 0;
+              const { primaryReason, referenceLabel, notes } = formatMovementReasonAndRef(mov);
 
               return (
                 <div
                   key={mov.id}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-2.5"
+                  onClick={() => setSelectedMovementForDetail(mov)}
+                  className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-2.5 cursor-pointer hover:border-indigo-300 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -394,17 +419,21 @@ export const InventoryMovementsTable: React.FC<InventoryMovementsTableProps> = (
                     </span>
                   </div>
 
-                  {(mov.reason || mov.notes || mov.referenceId) && (
-                    <div className="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-xl">
-                      {mov.reason && <p className="font-medium">{mov.reason}</p>}
-                      {mov.notes && <p className="text-slate-500">{mov.notes}</p>}
-                      {mov.referenceId && (
-                        <p className="text-[10px] font-mono text-indigo-600 mt-0.5">
-                          Ref: {mov.referenceId}
-                        </p>
+                  <div className="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl space-y-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-slate-900">{primaryReason}</span>
+                      {referenceLabel && (
+                        <span className="text-[10px] font-mono text-indigo-600 shrink-0">
+                          {referenceLabel}
+                        </span>
                       )}
                     </div>
-                  )}
+                    {notes && (
+                      <p className="text-slate-500 text-[10px] line-clamp-2">
+                        {notes}
+                      </p>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -433,6 +462,15 @@ export const InventoryMovementsTable: React.FC<InventoryMovementsTableProps> = (
             </div>
           )}
         </>
+      )}
+
+      {selectedMovementForDetail && (
+        <InventoryMovementDetailModal
+          isOpen={true}
+          onClose={() => setSelectedMovementForDetail(null)}
+          movement={selectedMovementForDetail}
+          zIndexClass="z-50"
+        />
       )}
     </div>
   );
