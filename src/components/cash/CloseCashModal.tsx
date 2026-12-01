@@ -16,6 +16,7 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
   session,
 }) => {
   const [summary, setSummary] = useState<CashSessionSummary | null>(null);
+  const [fullSession, setFullSession] = useState<CashSession | null>(session);
   const [loadingSummary, setLoadingSummary] = useState<boolean>(false);
   const [countedCashAmount, setCountedCashAmount] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
@@ -25,6 +26,7 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
 
   useEffect(() => {
     if (isOpen && session) {
+      setFullSession(session);
       loadSummary(session.id);
       setCountedCashAmount('');
       setNotes('');
@@ -39,6 +41,14 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
     try {
       const data = await api.getCashSessionSummary(sessionId);
       setSummary(data);
+      if ((api as any).getCashSessionById) {
+        api
+          .getCashSessionById(sessionId)
+          .then((sess) => {
+            if (sess) setFullSession(sess);
+          })
+          .catch(() => { });
+      }
     } catch (err: any) {
       setError('Error al cargar el resumen del turno');
     } finally {
@@ -50,11 +60,14 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
 
   const expectedCash = summary ? summary.expectedCashAmount : 0;
   const countedNum = countedCashAmount === '' ? null : parseFloat(countedCashAmount);
-  const difference = countedNum !== null && !isNaN(countedNum) ? countedNum - expectedCash : null;
+  const difference =
+    countedNum !== null && !isNaN(countedNum)
+      ? Math.round((countedNum - expectedCash) * 100) / 100
+      : null;
 
   const getDifferenceBadge = () => {
     if (difference === null) return null;
-    if (Math.abs(difference) < 0.005) {
+    if (Math.abs(difference) === 0) {
       return (
         <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
           <span className="material-symbols-outlined text-sm mr-1">check_circle</span>
@@ -78,17 +91,42 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
     }
   };
 
-  const handlePreSubmit = (e: React.FormEvent) => {
+  const handlePreSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (countedNum === null || isNaN(countedNum) || countedNum < 0) {
       setError('Debes ingresar un monto válido de efectivo contado');
+      return;
+    }
+
+    // Refrescar el resumen desde backend antes de proceder al cierre para detectar nuevos movimientos
+    try {
+      const freshSummary = await api.getCashSessionSummary(session.id);
+      const expectedChanged =
+        summary !== null &&
+        Math.round((freshSummary.expectedCashAmount - summary.expectedCashAmount) * 100) !== 0;
+      const movementsChanged =
+        summary !== null &&
+        summary.movementsCount !== undefined &&
+        freshSummary.movementsCount !== undefined &&
+        freshSummary.movementsCount !== summary.movementsCount;
+
+      if (expectedChanged || movementsChanged) {
+        setSummary(freshSummary);
+        setShowConfirm(false);
+        setError('Se detectaron nuevos movimientos. Revisa el arqueo nuevamente.');
+        return;
+      }
+      setSummary(freshSummary);
+    } catch (err: any) {
+      setError(err?.message || 'Error al verificar el arqueo actualizado antes del cierre');
       return;
     }
 
     if (difference !== null && Math.abs(difference) >= 0.01) {
       setShowConfirm(true);
     } else {
-      executeClose();
+      await executeClose();
     }
   };
 
@@ -99,14 +137,28 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
     setSubmitting(true);
     setError(null);
     try {
-      const closed = await api.closeCashSession(session.id, {
+      const payload: { countedCashAmount: number; notes?: string; lastMovementCount?: number } = {
         countedCashAmount: countedNum,
         notes: notes.trim() || undefined,
-      });
+      };
+      if (summary?.movementsCount !== undefined) {
+        payload.lastMovementCount = summary.movementsCount;
+      }
+
+      const closed = await api.closeCashSession(session.id, payload);
       onSuccess(closed);
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Error al cerrar el turno de caja');
+      const msg = err?.message || 'Error al cerrar el turno de caja';
+      if (msg.toLowerCase().includes('nuevos movimientos')) {
+        try {
+          const fresh = await api.getCashSessionSummary(session.id);
+          setSummary(fresh);
+        } catch {
+          // Keep backend message even if refresh fails
+        }
+      }
+      setError(msg);
       setShowConfirm(false);
     } finally {
       setSubmitting(false);
@@ -115,9 +167,9 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-600/20 shrink-0">
               <span className="material-symbols-outlined text-[22px]">point_of_sale</span>
@@ -139,7 +191,7 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
           </button>
         </div>
 
-        <div className="p-6 space-y-4">
+        <div className="p-6 space-y-4 overflow-y-auto">
           {error && (
             <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center gap-2">
               <span className="material-symbols-outlined text-[18px] shrink-0">error</span>
@@ -180,6 +232,14 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
                       </span>
                     </div>
                   )}
+                  {summary.cashLoanPayments > 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>(+) Cobranza crédito / préstamo (efectivo):</span>
+                      <span className="font-mono font-bold text-emerald-600">
+                        +S/ {summary.cashLoanPayments.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                   {summary.cashIn > 0 && (
                     <div className="flex justify-between text-slate-600">
                       <span>(+) Ingresos manuales:</span>
@@ -193,6 +253,14 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
                       <span>(-) Retiros / egresos:</span>
                       <span className="font-mono font-bold text-rose-600">
                         -S/ {summary.cashOut.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  {Boolean(summary.closingAdjustments && summary.closingAdjustments !== 0) && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>{(summary.closingAdjustments || 0) > 0 ? '(+) Ajuste de cierre:' : '(-) Ajuste de cierre:'}</span>
+                      <span className={`font-mono font-bold ${(summary.closingAdjustments || 0) > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                        {(summary.closingAdjustments || 0) > 0 ? `+S/ ${(summary.closingAdjustments || 0).toFixed(2)}` : `-S/ ${Math.abs(summary.closingAdjustments || 0).toFixed(2)}`}
                       </span>
                     </div>
                   )}
@@ -237,6 +305,46 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
                   </span>
                 </div>
               </div>
+
+              {/* SECCIÓN 15: Consolidación de Turnos y Transferencias en Cierre Definitivo */}
+              {fullSession &&
+                ((fullSession.shifts && fullSession.shifts.length > 1) ||
+                  (fullSession.transfers && fullSession.transfers.length > 0)) && (
+                  <div className="bg-indigo-50/60 p-3.5 rounded-xl border border-indigo-200 text-xs space-y-1.5">
+                    <div className="flex items-center justify-between font-bold text-indigo-900">
+                      <span>
+                        Cierre consolidado ({fullSession.shifts?.length || 1} turnos de cajeros)
+                      </span>
+                      <span>
+                        {fullSession.consolidation?.completedTransfersCount ??
+                          fullSession.transfers?.filter((t) => t.status === 'COMPLETED').length ??
+                          0}{' '}
+                        transferencia(s)
+                      </span>
+                    </div>
+                    {fullSession.shifts && fullSession.shifts.length > 0 && (
+                      <div className="text-[11px] text-indigo-800 space-y-0.5">
+                        {fullSession.shifts.map((sh) => (
+                          <div key={sh.id} className="flex justify-between">
+                            <span>
+                              Turno #{sh.shiftNumber}: {sh.user?.name || sh.userId}
+                            </span>
+                            <span className="font-semibold">
+                              {sh.salesCount ?? 0} venta(s) · S/ {Number(sh.salesTotal || 0).toFixed(2)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {fullSession.consolidation &&
+                      fullSession.consolidation.intermediateDifferencesTotal !== 0 && (
+                        <div className="text-[11px] font-bold text-amber-800 pt-1 border-t border-indigo-200/60">
+                          Diferencias acumuladas en arqueos intermedios: S/{' '}
+                          {fullSession.consolidation.intermediateDifferencesTotal.toFixed(2)}
+                        </div>
+                      )}
+                  </div>
+                )}
 
               {/* Form for Counted Cash */}
               {!showConfirm ? (
@@ -313,11 +421,10 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
                       <br />
                       Diferencia resultante:{' '}
                       <strong
-                        className={`font-mono ${
-                          (difference || 0) < 0
+                        className={`font-mono ${(difference || 0) < 0
                             ? 'text-rose-600'
                             : 'text-blue-600'
-                        }`}
+                          }`}
                       >
                         {(difference || 0) > 0 ? '+' : ''}S/ {difference?.toFixed(2)}
                       </strong>{' '}

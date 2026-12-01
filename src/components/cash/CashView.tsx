@@ -7,6 +7,7 @@ import {
   CashSessionSummary,
   CashMovement,
   CashMovementType,
+  CashTransfer,
   SalePaymentMethod,
 } from '../../types';
 import { api } from '../../services/api';
@@ -16,7 +17,16 @@ import { OpenCashModal } from './OpenCashModal';
 import { CloseCashModal } from './CloseCashModal';
 import { CashMovementModal } from './CashMovementModal';
 import { SessionDetailModal } from './SessionDetailModal';
-import { canCashIn, canCashOut } from '../../utils/permissions';
+import {
+  CashOccupiedModal,
+  RequestCashTransferModal,
+  AuthorizeCashTransferModal,
+  ConfirmCashReceptionModal,
+  ConfirmDeliveryModal,
+  CashTransferDetailModal,
+  RejectCashTransferModal,
+} from './CashTransferModals';
+import { canCashIn, canCashOut, canApproveCashTransfers } from '../../utils/permissions';
 
 interface CashViewProps {
   currentUser: User | null;
@@ -29,7 +39,7 @@ export const CashView: React.FC<CashViewProps> = ({
   stores,
   onNavigateToStoreRegisters,
 }) => {
-  const [activeTab, setActiveTab] = useState<'current' | 'history' | 'registers'>('current');
+  const [activeTab, setActiveTab] = useState<'current' | 'pending_transfers' | 'transfers' | 'history' | 'registers'>('current');
   const [selectedStoreId, setSelectedStoreId] = useState<string>('');
 
   // Current session state
@@ -42,6 +52,19 @@ export const CashView: React.FC<CashViewProps> = ({
   const [loadingMovements, setLoadingMovements] = useState<boolean>(false);
   const [movementFilterType, setMovementFilterType] = useState<string>('all');
   const [movementFilterMethod, setMovementFilterMethod] = useState<string>('all');
+
+  // Cash Transfers state (Sección 8)
+  const [transfers, setTransfers] = useState<CashTransfer[]>([]);
+  const [loadingTransfers, setLoadingTransfers] = useState<boolean>(false);
+  const [transferFilterRegisterId, setTransferFilterRegisterId] = useState<string>('all');
+  const [transferFilterStatus, setTransferFilterStatus] = useState<string>('all');
+  const [transferFilterModality, setTransferFilterModality] = useState<string>('all');
+  const [transferFilterUserId, setTransferFilterUserId] = useState<string>('all');
+  const [transferFilterStartDate, setTransferFilterStartDate] = useState<string>('');
+  const [transferFilterEndDate, setTransferFilterEndDate] = useState<string>('');
+  const [availableCashiers, setAvailableCashiers] = useState<
+    { id: string; name: string; email: string; role: string }[]
+  >([]);
 
   // History state
   const [historySessions, setHistorySessions] = useState<CashSession[]>([]);
@@ -63,14 +86,58 @@ export const CashView: React.FC<CashViewProps> = ({
   const [movementModalType, setMovementModalType] = useState<'CASH_IN' | 'CASH_OUT'>('CASH_IN');
   const [selectedHistorySessionId, setSelectedHistorySessionId] = useState<string | null>(null);
 
+  // Cash Transfer Modals state
+  const [showOccupiedModal, setShowOccupiedModal] = useState<boolean>(false);
+  const [showRequestTransferModal, setShowRequestTransferModal] = useState<boolean>(false);
+  const [transferToAuthorize, setTransferToAuthorize] = useState<CashTransfer | null>(null);
+  const [transferToConfirmReception, setTransferToConfirmReception] = useState<CashTransfer | null>(null);
+  const [transferToConfirmDelivery, setTransferToConfirmDelivery] = useState<CashTransfer | null>(null);
+  const [transferDetailItem, setTransferDetailItem] = useState<CashTransfer | null>(null);
+  const [transferToReject, setTransferToReject] = useState<CashTransfer | null>(null);
+  const [approvingTransferId, setApprovingTransferId] = useState<string | null>(null);
+
   const [notification, setNotification] = useState<{
     type: 'success' | 'error';
     message: string;
   } | null>(null);
 
   const isAdmin = currentUser?.role === 'Administrador';
+  const canApprove = canApproveCashTransfers(currentUser);
   const allowCashIn = canCashIn(currentUser);
   const allowCashOut = canCashOut(currentUser);
+
+  const pendingCount = transfers.filter((t) => t.status === 'PENDING').length;
+
+  const handleDirectApprove = async (tr: CashTransfer) => {
+    setApprovingTransferId(tr.id);
+    try {
+      await api.approveCashTransfer(tr.id, {});
+      showToast('Solicitud de transferencia aprobada exitosamente');
+      await Promise.all([loadTransfers(), loadCurrentSession()]);
+    } catch (err: any) {
+      showToast(err.message || 'Error al aprobar la transferencia', 'error');
+    } finally {
+      setApprovingTransferId(null);
+    }
+  };
+
+  const activeResponsibleUserId =
+    currentSession?.currentResponsibleUserId || currentSession?.openedByUserId || null;
+
+  const isSessionOpen = currentSession?.status === 'OPEN';
+  const isCurrentResponsible = Boolean(
+    isSessionOpen &&
+      currentUser?.id &&
+      activeResponsibleUserId &&
+      activeResponsibleUserId === currentUser.id,
+  );
+
+  const isSessionOccupiedByOtherUser = Boolean(
+    isSessionOpen &&
+      currentUser?.id &&
+      activeResponsibleUserId &&
+      activeResponsibleUserId !== currentUser.id,
+  );
 
   // Initialize selected store
   useEffect(() => {
@@ -161,16 +228,66 @@ export const CashView: React.FC<CashViewProps> = ({
     }
   }, [selectedStoreId]);
 
+  // Load cash transfers (Sección 8)
+  const loadTransfers = useCallback(async () => {
+    setLoadingTransfers(true);
+    try {
+      const [transfersRes, regsRes, cashiersRes] = await Promise.all([
+        api.getCashTransfers({
+          storeId: selectedStoreId || undefined,
+          cashRegisterId:
+            transferFilterRegisterId !== 'all' ? transferFilterRegisterId : undefined,
+          status: transferFilterStatus !== 'all' ? transferFilterStatus : undefined,
+          modality: transferFilterModality !== 'all' ? transferFilterModality : undefined,
+          userId: transferFilterUserId !== 'all' ? transferFilterUserId : undefined,
+          startDate: transferFilterStartDate || undefined,
+          endDate: transferFilterEndDate || undefined,
+          limit: 50,
+        }),
+        selectedStoreId ? api.getCashRegisters(selectedStoreId).catch(() => []) : Promise.resolve([]),
+        api.getAvailableCashiers(selectedStoreId || undefined).catch(() => []),
+      ]);
+      setTransfers(transfersRes?.items || []);
+      if (Array.isArray(regsRes) && regsRes.length > 0) setRegisters(regsRes);
+      if (Array.isArray(cashiersRes)) setAvailableCashiers(cashiersRes);
+    } catch {
+      showToast('Error al cargar las solicitudes de transferencia de caja', 'error');
+      setTransfers([]);
+    } finally {
+      setLoadingTransfers(false);
+    }
+  }, [
+    selectedStoreId,
+    transferFilterRegisterId,
+    transferFilterStatus,
+    transferFilterModality,
+    transferFilterUserId,
+    transferFilterStartDate,
+    transferFilterEndDate,
+  ]);
+
   // Initial load
   useEffect(() => {
     if (activeTab === 'current') {
       loadCurrentSession();
+    } else if (activeTab === 'transfers' || activeTab === 'pending_transfers') {
+      loadTransfers();
     } else if (activeTab === 'history') {
       loadHistory();
     } else if (activeTab === 'registers') {
       loadRegisters();
     }
-  }, [activeTab, selectedStoreId, loadCurrentSession, loadHistory, loadRegisters]);
+  }, [activeTab, selectedStoreId, loadCurrentSession, loadTransfers, loadHistory, loadRegisters]);
+
+  // Listener para sincronización reactiva entre módulos sin recargar página
+  useEffect(() => {
+    const handleCashSessionUpdated = () => {
+      loadCurrentSession();
+      loadTransfers();
+    };
+    window.addEventListener('cash-session-updated', handleCashSessionUpdated);
+    return () => window.removeEventListener('cash-session-updated', handleCashSessionUpdated);
+  }, [loadCurrentSession, loadTransfers]);
 
   // Reload movements if filter changes
   useEffect(() => {
@@ -273,7 +390,7 @@ export const CashView: React.FC<CashViewProps> = ({
       />
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-slate-200 bg-white rounded-2xl p-1 shadow-2xs">
+      <div className="flex flex-wrap border-b border-slate-200 bg-white rounded-2xl p-1 shadow-2xs gap-1">
         <button
           type="button"
           onClick={() => setActiveTab('current')}
@@ -287,6 +404,50 @@ export const CashView: React.FC<CashViewProps> = ({
           <span>Turno Actual</span>
           {currentSession && (
             <span className="w-2 h-2 rounded-full bg-emerald-400 border border-white animate-pulse" />
+          )}
+        </button>
+
+        {canApprove && (
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('pending_transfers');
+              setTransferFilterStatus('PENDING');
+            }}
+            className={`flex-1 py-2.5 px-4 text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              activeTab === 'pending_transfers'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">pending_actions</span>
+            <span>Transferencias Pendientes</span>
+            {pendingCount > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">
+                {pendingCount}
+              </span>
+            )}
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('transfers');
+            setTransferFilterStatus('all');
+          }}
+          className={`flex-1 py-2.5 px-4 text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
+            activeTab === 'transfers'
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[18px]">swap_horiz</span>
+          <span>Transferencias de Caja</span>
+          {!canApprove && currentSession?.activeTransfer && (
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">
+              1
+            </span>
           )}
         </button>
 
@@ -356,6 +517,135 @@ export const CashView: React.FC<CashViewProps> = ({
           ) : (
             /* ACTIVE SESSION VIEW */
             <>
+              {/* SECCIÓN 6: Banner informativo cuando la caja está abierta por otro usuario */}
+              {isSessionOccupiedByOtherUser && (
+                <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-amber-900 text-sm">
+                      <span className="material-symbols-outlined text-amber-600 text-[20px]">lock</span>
+                      <span>Caja actualmente en uso</span>
+                    </div>
+                    <p className="text-xs text-amber-800">
+                      La caja seleccionada se encuentra abierta y asignada a otro usuario (
+                      <strong>
+                        {currentSession.currentResponsibleUser?.name ||
+                          currentSession.openedByUser?.name ||
+                          'Otro cajero'}
+                      </strong>
+                      ). Para continuar operando, debes solicitar una transferencia de caja.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {currentSession.activeTransfer ? (
+                      <>
+                        {currentSession.activeTransfer.toUserId === currentUser?.id &&
+                          currentSession.activeTransfer.status !== 'COMPLETED' &&
+                          (currentSession.activeTransfer.status === 'APPROVED' ||
+                            (currentSession.activeTransfer.modality === 'NORMAL' &&
+                              Boolean(currentSession.activeTransfer.deliveryConfirmedAt))) && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTransferToConfirmReception(currentSession.activeTransfer!)
+                              }
+                              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                            >
+                              Confirmar recepción de caja
+                            </button>
+                          )}
+                        {isAdmin && currentSession.activeTransfer.status === 'PENDING' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTransferToAuthorize(currentSession.activeTransfer!)
+                            }
+                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                          >
+                            Autorizar transferencia
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setShowOccupiedModal(true)}
+                          className="px-3.5 py-2 bg-white border border-amber-300 text-amber-900 text-xs font-bold rounded-xl cursor-pointer"
+                        >
+                          Ver estado ({currentSession.activeTransfer.requestNumber})
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setShowRequestTransferModal(true)}
+                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
+                      >
+                        Solicitar transferencia de caja
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Banner si existe una solicitud activa sobre la sesión actual */}
+              {!isSessionOccupiedByOtherUser && currentSession.activeTransfer && (
+                <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs text-indigo-900 space-y-0.5">
+                    <div className="font-bold text-sm">
+                      Solicitud de transferencia activa #{currentSession.activeTransfer.requestNumber} (
+                      {currentSession.activeTransfer.status === 'APPROVED'
+                        ? 'Aprobada'
+                        : 'Pendiente'}
+                      )
+                    </div>
+                    <div>
+                      Modalidad:{' '}
+                      <strong>
+                        {currentSession.activeTransfer.modality === 'EXCEPTIONAL'
+                          ? 'Excepcional'
+                          : 'Normal'}
+                      </strong>{' '}
+                      · Receptor:{' '}
+                      <strong>
+                        {currentSession.activeTransfer.toUser?.name ||
+                          currentSession.activeTransfer.toUserId}
+                      </strong>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {currentSession.activeTransfer.modality === 'NORMAL' &&
+                      !currentSession.activeTransfer.deliveryConfirmedAt &&
+                      currentUser?.id === currentSession.activeTransfer.fromUserId && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTransferToConfirmDelivery(currentSession.activeTransfer!)
+                          }
+                          className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                        >
+                          Confirmar entrega de caja
+                        </button>
+                      )}
+                    {isAdmin && currentSession.activeTransfer.status === 'PENDING' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTransferToAuthorize(currentSession.activeTransfer!)
+                        }
+                        className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                      >
+                        Autorizar transferencia
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setTransferDetailItem(currentSession.activeTransfer!)}
+                      className="px-3 py-1.5 bg-white border border-indigo-200 text-indigo-700 text-xs font-bold rounded-xl cursor-pointer"
+                    >
+                      Ver detalle
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Active Session Info Banner */}
               <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="space-y-1">
@@ -379,9 +669,23 @@ export const CashView: React.FC<CashViewProps> = ({
                       {currentSession.store?.name}
                     </span>
                   </h2>
-                  <p className="text-xs text-slate-500 flex items-center gap-1 font-medium">
+                  <p className="text-xs text-slate-500 flex flex-wrap items-center gap-1 font-medium">
                     <span className="material-symbols-outlined text-[16px] text-slate-400">person</span>
-                    <span>Cajero: <strong className="text-slate-700 font-semibold">{currentSession.openedByUser?.name || 'Usuario'}</strong></span>
+                    <span>
+                      Responsable actual:{' '}
+                      <strong className="text-slate-800 font-bold">
+                        {currentSession.currentResponsibleUser?.name ||
+                          currentSession.openedByUser?.name ||
+                          'Usuario'}
+                      </strong>
+                    </span>
+                    {currentSession.currentResponsibleUserId &&
+                      currentSession.openedByUserId &&
+                      currentSession.currentResponsibleUserId !== currentSession.openedByUserId && (
+                        <span className="text-[11px] text-indigo-600 font-semibold ml-1">
+                          (Apertura: {currentSession.openedByUser?.name})
+                        </span>
+                      )}
                     <span className="mx-2 text-slate-300">·</span>
                     <span>Fondo Inicial: <strong className="font-mono font-bold text-slate-800">{formatMoney(currentSession.openingCashAmount)}</strong></span>
                   </p>
@@ -391,15 +695,38 @@ export const CashView: React.FC<CashViewProps> = ({
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    disabled={!allowCashIn}
-                    title={!allowCashIn ? 'No tienes permiso para registrar ingresos manuales de caja.' : undefined}
+                    onClick={() => setShowRequestTransferModal(true)}
+                    className="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">swap_horiz</span>
+                    <span>
+                      {isSessionOccupiedByOtherUser
+                        ? 'Solicitar Transferencia'
+                        : 'Transferir Caja / Relevo'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!isSessionOpen || !isCurrentResponsible || !allowCashIn}
+                    title={
+                      !isSessionOpen
+                        ? 'La caja se encuentra cerrada.'
+                        : !isCurrentResponsible
+                          ? 'No eres el responsable operativo actual de esta caja.'
+                          : !allowCashIn
+                            ? 'No tienes permiso para registrar ingresos manuales de caja.'
+                            : undefined
+                    }
                     onClick={() => {
-                      if (!allowCashIn) return;
+                      if (!isSessionOpen || !isCurrentResponsible || !allowCashIn) return;
                       setMovementModalType('CASH_IN');
                       setIsMovementModalOpen(true);
                     }}
                     className={`px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 ${
-                      !allowCashIn ? 'opacity-40 cursor-not-allowed bg-slate-400 hover:bg-slate-400' : 'cursor-pointer'
+                      !isSessionOpen || !isCurrentResponsible || !allowCashIn
+                        ? 'opacity-40 cursor-not-allowed bg-slate-400 hover:bg-slate-400'
+                        : 'cursor-pointer'
                     }`}
                   >
                     <span className="material-symbols-outlined text-[18px]">add_circle</span>
@@ -408,15 +735,25 @@ export const CashView: React.FC<CashViewProps> = ({
 
                   <button
                     type="button"
-                    disabled={!allowCashOut}
-                    title={!allowCashOut ? 'No tienes permiso para registrar retiros de caja.' : undefined}
+                    disabled={!isSessionOpen || !isCurrentResponsible || !allowCashOut}
+                    title={
+                      !isSessionOpen
+                        ? 'La caja se encuentra cerrada.'
+                        : !isCurrentResponsible
+                          ? 'No eres el responsable operativo actual de esta caja.'
+                          : !allowCashOut
+                            ? 'No tienes permiso para registrar retiros de caja.'
+                            : undefined
+                    }
                     onClick={() => {
-                      if (!allowCashOut) return;
+                      if (!isSessionOpen || !isCurrentResponsible || !allowCashOut) return;
                       setMovementModalType('CASH_OUT');
                       setIsMovementModalOpen(true);
                     }}
                     className={`px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 ${
-                      !allowCashOut ? 'opacity-40 cursor-not-allowed bg-slate-400 hover:bg-slate-400' : 'cursor-pointer'
+                      !isSessionOpen || !isCurrentResponsible || !allowCashOut
+                        ? 'opacity-40 cursor-not-allowed bg-slate-400 hover:bg-slate-400'
+                        : 'cursor-pointer'
                     }`}
                   >
                     <span className="material-symbols-outlined text-[18px]">remove_circle</span>
@@ -425,8 +762,19 @@ export const CashView: React.FC<CashViewProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => setIsCloseModalOpen(true)}
-                    className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    disabled={!isSessionOpen || (isSessionOccupiedByOtherUser && !isAdmin)}
+                    title={
+                      !isSessionOpen
+                        ? 'La caja se encuentra cerrada.'
+                        : isSessionOccupiedByOtherUser && !isAdmin
+                          ? 'La caja está asignada a otro cajero.'
+                          : undefined
+                    }
+                    onClick={() => {
+                      if (!isSessionOpen || (isSessionOccupiedByOtherUser && !isAdmin)) return;
+                      setIsCloseModalOpen(true);
+                    }}
+                    className="px-4 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-slate-950 text-xs font-black rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[18px]">point_of_sale</span>
                     <span>Arqueo / Cerrar Turno</span>
@@ -504,7 +852,7 @@ export const CashView: React.FC<CashViewProps> = ({
                   <div className="bg-slate-50/80 p-3 rounded-xl border border-slate-200/70">
                     <span className="text-[11px] font-bold text-slate-600 block">Efectivo</span>
                     <strong className="text-sm font-mono font-bold text-slate-900">
-                      {formatMoney(sessionSummary?.methodsSummary.CASH)}
+                      {formatMoney(sessionSummary?.methodsSummary?.CASH || 0)}
                     </strong>
                   </div>
                   <div className="bg-purple-50/50 p-3 rounded-xl border border-purple-200/60">
@@ -512,7 +860,7 @@ export const CashView: React.FC<CashViewProps> = ({
                       Yape
                     </span>
                     <strong className="text-sm font-mono font-bold text-purple-900">
-                      {formatMoney(sessionSummary?.methodsSummary.YAPE)}
+                      {formatMoney(sessionSummary?.methodsSummary?.YAPE || 0)}
                     </strong>
                   </div>
                   <div className="bg-teal-50/50 p-3 rounded-xl border border-teal-200/60">
@@ -520,7 +868,7 @@ export const CashView: React.FC<CashViewProps> = ({
                       Plin
                     </span>
                     <strong className="text-sm font-mono font-bold text-teal-900">
-                      {formatMoney(sessionSummary?.methodsSummary.PLIN)}
+                      {formatMoney(sessionSummary?.methodsSummary?.PLIN || 0)}
                     </strong>
                   </div>
                   <div className="bg-blue-50/50 p-3 rounded-xl border border-blue-200/60">
@@ -528,7 +876,7 @@ export const CashView: React.FC<CashViewProps> = ({
                       Tarjetas
                     </span>
                     <strong className="text-sm font-mono font-bold text-blue-900">
-                      {formatMoney(sessionSummary?.methodsSummary.CARD)}
+                      {formatMoney(sessionSummary?.methodsSummary?.CARD || 0)}
                     </strong>
                   </div>
                   <div className="bg-indigo-50/50 p-3 rounded-xl border border-indigo-200/60">
@@ -536,7 +884,7 @@ export const CashView: React.FC<CashViewProps> = ({
                       Transferencias
                     </span>
                     <strong className="text-sm font-mono font-bold text-indigo-900">
-                      {formatMoney(sessionSummary?.methodsSummary.TRANSFER)}
+                      {formatMoney(sessionSummary?.methodsSummary?.TRANSFER || 0)}
                     </strong>
                   </div>
                   <div className="bg-rose-50/50 p-3 rounded-xl border border-rose-200/60">
@@ -544,7 +892,7 @@ export const CashView: React.FC<CashViewProps> = ({
                       Crédito
                     </span>
                     <strong className="text-sm font-mono font-bold text-rose-900">
-                      {formatMoney(sessionSummary?.methodsSummary.CREDIT)}
+                      {formatMoney(sessionSummary?.methodsSummary?.CREDIT || 0)}
                     </strong>
                   </div>
                 </div>
@@ -727,6 +1075,513 @@ export const CashView: React.FC<CashViewProps> = ({
         </div>
       )}
 
+      {/* TAB: CASH TRANSFERS (SECCIÓN 8: SOLICITUDES E HISTORIAL DE TRANSFERENCIAS DE CAJA) */}
+      {(activeTab === 'transfers' || activeTab === 'pending_transfers') && (
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden space-y-4 p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                {activeTab === 'pending_transfers'
+                  ? 'Transferencias Pendientes'
+                  : 'Solicitudes de transferencia de caja'}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {activeTab === 'pending_transfers'
+                  ? 'Bandeja de solicitudes de transferencia de caja pendientes de evaluación y aprobación'
+                  : 'Gestión de relevos de cajeros, autorizaciones administrativas e historial de transferencias'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {currentSession && currentSession.status === 'OPEN' && !currentSession.activeTransfer && (
+                <button
+                  type="button"
+                  onClick={() => setShowRequestTransferModal(true)}
+                  className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-sm">swap_horiz</span>
+                  <span>Solicitar transferencia de caja</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={loadTransfers}
+                className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl flex items-center space-x-1 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-sm">refresh</span>
+                <span>Actualizar</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Filtros rápidos de estado (Sección 18: Todas, Pendientes, Aprobadas, Rechazadas) */}
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: 'all', label: 'Todas' },
+              { id: 'PENDING', label: 'Pendientes' },
+              { id: 'APPROVED', label: 'Aprobadas' },
+              { id: 'REJECTED', label: 'Rechazadas' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setTransferFilterStatus(f.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  transferFilterStatus === f.id
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {f.label}
+                {f.id === 'PENDING' && pendingCount > 0 && (
+                  <span className="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] bg-amber-400 text-slate-950 font-extrabold">
+                    {pendingCount}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* Filtros avanzados de búsqueda (caja, fecha, modalidad, cajero) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 text-xs">
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                Caja
+              </label>
+              <select
+                value={transferFilterRegisterId}
+                onChange={(e) => setTransferFilterRegisterId(e.target.value)}
+                className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold text-slate-700"
+              >
+                <option value="all">Todas las cajas</option>
+                {registers.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name} ({r.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                Modalidad
+              </label>
+              <select
+                value={transferFilterModality}
+                onChange={(e) => setTransferFilterModality(e.target.value)}
+                className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold text-slate-700"
+              >
+                <option value="all">Todas</option>
+                <option value="NORMAL">Normal</option>
+                <option value="EXCEPTIONAL">Excepcional</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                Cajero
+              </label>
+              <select
+                value={transferFilterUserId}
+                onChange={(e) => setTransferFilterUserId(e.target.value)}
+                className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold text-slate-700"
+              >
+                <option value="all">Todos los cajeros</option>
+                {availableCashiers.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                Desde fecha
+              </label>
+              <input
+                type="date"
+                value={transferFilterStartDate}
+                onChange={(e) => setTransferFilterStartDate(e.target.value)}
+                className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold text-slate-700"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                Hasta fecha
+              </label>
+              <input
+                type="date"
+                value={transferFilterEndDate}
+                onChange={(e) => setTransferFilterEndDate(e.target.value)}
+                className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold text-slate-700"
+              />
+            </div>
+          </div>
+
+          {loadingTransfers ? (
+            <div className="py-16 flex justify-center text-slate-400">
+              <span className="material-symbols-outlined animate-spin text-3xl text-indigo-600">
+                progress_activity
+              </span>
+            </div>
+          ) : transfers.length === 0 ? (
+            <div className="py-16 text-center text-slate-400 text-xs">
+              {transferFilterStatus === 'PENDING' || activeTab === 'pending_transfers'
+                ? 'No hay solicitudes de transferencia pendientes.'
+                : 'No se encontraron solicitudes de transferencia de caja con los filtros seleccionados.'}
+            </div>
+          ) : (
+            <>
+              {/* Desktop Table (hidden md:block) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <tr>
+                      <th className="py-3 px-3">N° Solicitud</th>
+                      <th className="py-3 px-3">Caja</th>
+                      <th className="py-3 px-3">Tienda</th>
+                      <th className="py-3 px-3">Usuario actual responsable</th>
+                      <th className="py-3 px-3">Usuario solicitante</th>
+                      <th className="py-3 px-3">Fecha/hora solicitud</th>
+                      <th className="py-3 px-3">Motivo</th>
+                      <th className="py-3 px-3 text-center">Estado</th>
+                      <th className="py-3 px-3 text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-xs">
+                    {transfers.map((tr) => {
+                      const statusLabel =
+                        tr.status === 'PENDING'
+                          ? 'Pendiente'
+                          : tr.status === 'APPROVED'
+                            ? 'Aprobada'
+                            : tr.status === 'COMPLETED'
+                              ? 'Completada'
+                              : tr.status === 'REJECTED'
+                                ? 'Rechazada'
+                                : 'Cancelada';
+
+                      const statusBadgeClass =
+                        tr.status === 'PENDING'
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : tr.status === 'APPROVED'
+                            ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                            : tr.status === 'COMPLETED'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : 'bg-rose-50 text-rose-800 border-rose-200';
+
+                      const canConfirmDelivery =
+                        tr.status === 'PENDING' &&
+                        tr.modality === 'NORMAL' &&
+                        !tr.deliveryConfirmedAt &&
+                        (currentUser?.id === tr.fromUserId || currentUser?.id === tr.toUserId);
+                      const canConfirmReception =
+                        currentUser?.id === tr.toUserId &&
+                        tr.status !== 'COMPLETED' &&
+                        (tr.status === 'APPROVED' ||
+                          (tr.status === 'PENDING' &&
+                            tr.modality === 'NORMAL' &&
+                            Boolean(tr.deliveryConfirmedAt)));
+                      const canCancel =
+                        (tr.status === 'PENDING' || tr.status === 'APPROVED') &&
+                        (isAdmin ||
+                          currentUser?.id === tr.requestedByUserId ||
+                          currentUser?.id === tr.fromUserId ||
+                          currentUser?.id === tr.toUserId);
+
+                      return (
+                        <tr key={tr.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                            <div>#{tr.requestNumber}</div>
+                            {tr.pendingIncident && (
+                              <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800">
+                                Incidencia sin arqueo
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">
+                            {tr.cashRegister?.name || 'Caja'}
+                          </td>
+                          <td className="py-3 px-3 text-slate-600 whitespace-nowrap">
+                            {tr.store?.name || stores.find((s) => s.id === tr.storeId)?.name || 'Tienda'}
+                          </td>
+                          <td className="py-3 px-3 text-slate-700">
+                            {tr.fromUser?.name || tr.fromUserId}
+                          </td>
+                          <td className="py-3 px-3 font-semibold text-indigo-700">
+                            {tr.toUser?.name || tr.toUserId}
+                          </td>
+                          <td className="py-3 px-3 text-slate-500 font-mono text-[11px] whitespace-nowrap">
+                            {formatDateTime(tr.requestedAt)}
+                          </td>
+                          <td className="py-3 px-3 text-slate-700 max-w-[200px] truncate" title={tr.reason}>
+                            {tr.reason || '—'}
+                          </td>
+                          <td className="py-3 px-3 text-center whitespace-nowrap">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBadgeClass}`}
+                            >
+                              {statusLabel}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              {tr.status === 'PENDING' && canApprove && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDirectApprove(tr)}
+                                    disabled={approvingTransferId === tr.id}
+                                    className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg text-[11px] cursor-pointer flex items-center gap-1 shadow-2xs"
+                                  >
+                                    {approvingTransferId === tr.id ? (
+                                      <>
+                                        <span className="material-symbols-outlined text-[13px] animate-spin">
+                                          progress_activity
+                                        </span>
+                                        <span>Aprobando...</span>
+                                      </>
+                                    ) : (
+                                      <span>Aprobar</span>
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setTransferToReject(tr)}
+                                    className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg text-[11px] cursor-pointer shadow-2xs"
+                                  >
+                                    Rechazar
+                                  </button>
+                                </>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => setTransferDetailItem(tr)}
+                                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-[11px] cursor-pointer"
+                              >
+                                Ver detalle
+                              </button>
+
+                              {canConfirmDelivery && (
+                                <button
+                                  type="button"
+                                  onClick={() => setTransferToConfirmDelivery(tr)}
+                                  className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-[11px] cursor-pointer"
+                                >
+                                  Confirmar entrega
+                                </button>
+                              )}
+
+                              {canConfirmReception && (
+                                <button
+                                  type="button"
+                                  onClick={() => setTransferToConfirmReception(tr)}
+                                  className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[11px] cursor-pointer"
+                                >
+                                  Confirmar recepción
+                                </button>
+                              )}
+
+                              {canCancel && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      await api.cancelCashTransfer(tr.id, {
+                                        cancellationReason: 'Cancelada desde panel de transferencias',
+                                      });
+                                      showToast('Solicitud de transferencia cancelada');
+                                      loadTransfers();
+                                      loadCurrentSession();
+                                    } catch (err: any) {
+                                      showToast(
+                                        err.message || 'No se pudo cancelar la solicitud',
+                                        'error',
+                                      );
+                                    }
+                                  }}
+                                  className="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg text-[11px] cursor-pointer"
+                                >
+                                  Cancelar
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Cards (md:hidden) */}
+              <div className="md:hidden space-y-3">
+                {transfers.map((tr) => {
+                  const statusLabel =
+                    tr.status === 'PENDING'
+                      ? 'Pendiente'
+                      : tr.status === 'APPROVED'
+                        ? 'Aprobada'
+                        : tr.status === 'COMPLETED'
+                          ? 'Completada'
+                          : tr.status === 'REJECTED'
+                            ? 'Rechazada'
+                            : 'Cancelada';
+
+                  const statusBadgeClass =
+                    tr.status === 'PENDING'
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : tr.status === 'APPROVED'
+                        ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                        : tr.status === 'COMPLETED'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-rose-50 text-rose-800 border-rose-200';
+
+                  const canConfirmDelivery =
+                    tr.status === 'PENDING' &&
+                    tr.modality === 'NORMAL' &&
+                    !tr.deliveryConfirmedAt &&
+                    (currentUser?.id === tr.fromUserId || currentUser?.id === tr.toUserId);
+                  const canConfirmReception =
+                    currentUser?.id === tr.toUserId &&
+                    (tr.status === 'APPROVED' ||
+                      (tr.status === 'PENDING' &&
+                        tr.modality === 'NORMAL' &&
+                        Boolean(tr.deliveryConfirmedAt)));
+
+                  return (
+                    <div
+                      key={tr.id}
+                      className="p-4 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <div>
+                          <span className="font-mono font-bold text-slate-900 text-sm">
+                            #{tr.requestNumber}
+                          </span>
+                          <span className="text-[10px] text-slate-500 block font-mono">
+                            {formatDateTime(tr.requestedAt)}
+                          </span>
+                        </div>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBadgeClass}`}
+                        >
+                          {statusLabel}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-slate-600">
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                            Caja
+                          </span>
+                          <span className="font-bold text-slate-800">
+                            {tr.cashRegister?.name || 'Caja'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                            Tienda
+                          </span>
+                          <span className="font-medium text-slate-800">
+                            {tr.store?.name ||
+                              stores.find((s) => s.id === tr.storeId)?.name ||
+                              'Tienda'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                            Responsable actual
+                          </span>
+                          <span className="text-slate-800">
+                            {tr.fromUser?.name || tr.fromUserId}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                            Solicitante
+                          </span>
+                          <span className="font-bold text-indigo-700">
+                            {tr.toUser?.name || tr.toUserId}
+                          </span>
+                        </div>
+                      </div>
+
+                      {tr.reason && (
+                        <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 text-[11px]">
+                          <span className="text-slate-500 block font-semibold text-[10px] uppercase">
+                            Motivo:
+                          </span>
+                          <span className="text-slate-800">{tr.reason}</span>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                        {tr.status === 'PENDING' && canApprove && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleDirectApprove(tr)}
+                              disabled={approvingTransferId === tr.id}
+                              className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg text-xs cursor-pointer flex items-center justify-center gap-1 shadow-2xs"
+                            >
+                              {approvingTransferId === tr.id ? (
+                                <>
+                                  <span className="material-symbols-outlined text-sm animate-spin">
+                                    progress_activity
+                                  </span>
+                                  <span>Aprobando...</span>
+                                </>
+                              ) : (
+                                <span>Aprobar</span>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setTransferToReject(tr)}
+                              className="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg text-xs cursor-pointer text-center shadow-2xs"
+                            >
+                              Rechazar
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setTransferDetailItem(tr)}
+                          className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs cursor-pointer"
+                        >
+                          Ver detalle
+                        </button>
+                        {canConfirmDelivery && (
+                          <button
+                            type="button"
+                            onClick={() => setTransferToConfirmDelivery(tr)}
+                            className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs cursor-pointer"
+                          >
+                            Confirmar entrega
+                          </button>
+                        )}
+                        {canConfirmReception && (
+                          <button
+                            type="button"
+                            onClick={() => setTransferToConfirmReception(tr)}
+                            className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs cursor-pointer"
+                          >
+                            Confirmar recepción
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       {/* TAB 2: HISTORY OF SESSIONS */}
       {activeTab === 'history' && (
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden space-y-4 p-5">
@@ -795,7 +1650,7 @@ export const CashView: React.FC<CashViewProps> = ({
                             {s.cashRegister?.name || 'Caja'}
                           </td>
                           <td className="py-3 px-3 text-slate-600">
-                            {s.openedByUser?.name || 'Usuario'}
+                            {s.currentResponsibleUser?.name || s.openedByUser?.name || 'Usuario'}
                           </td>
                           <td className="py-3 px-3 text-slate-500 whitespace-nowrap font-mono text-[11px]">
                             {formatDateTime(s.openedAt)}
@@ -895,7 +1750,7 @@ export const CashView: React.FC<CashViewProps> = ({
                         </span>
                       </div>
                       <div className="text-slate-500">
-                        Cajero: {s.openedByUser?.name || 'Usuario'}
+                        Cajero: {s.currentResponsibleUser?.name || s.openedByUser?.name || 'Usuario'}
                       </div>
                       <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100 font-mono">
                         <div>
@@ -1134,6 +1989,148 @@ export const CashView: React.FC<CashViewProps> = ({
         onClose={() => setSelectedHistorySessionId(null)}
         sessionId={selectedHistorySessionId}
       />
+
+      {/* MODALES DE TRANSFERENCIA DE CAJA (SECCIONES 6, 7, 9, 10, 16) */}
+      {showOccupiedModal && currentSession && currentUser && (
+        <CashOccupiedModal
+          session={currentSession}
+          currentUser={currentUser}
+          onClose={() => setShowOccupiedModal(false)}
+          onRefreshSession={loadCurrentSession}
+          onRequestTransfer={() => {
+            setShowOccupiedModal(false);
+            setShowRequestTransferModal(true);
+          }}
+          onConfirmReception={(tr) => {
+            setShowOccupiedModal(false);
+            setTransferToConfirmReception(tr);
+          }}
+          onManageTransfer={(tr) => {
+            setShowOccupiedModal(false);
+            if (tr) setTransferToAuthorize(tr);
+            else setActiveTab('transfers');
+          }}
+          onOpenTransfersTab={() => {
+            setShowOccupiedModal(false);
+            setActiveTab('transfers');
+          }}
+        />
+      )}
+
+      {showRequestTransferModal && currentSession && currentUser && (
+        <RequestCashTransferModal
+          session={currentSession}
+          currentUser={currentUser}
+          onClose={() => setShowRequestTransferModal(false)}
+          onCreated={(created) => {
+            setShowRequestTransferModal(false);
+            showToast(
+              created.message ||
+                'Tu solicitud de transferencia de caja ha sido registrada correctamente.',
+            );
+            loadCurrentSession();
+            if (activeTab === 'transfers') loadTransfers();
+            if (
+              created.modality === 'NORMAL' &&
+              !created.deliveryConfirmedAt &&
+              currentUser.id !== created.fromUserId
+            ) {
+              setTransferToConfirmDelivery(created);
+            } else if (
+              created.modality === 'NORMAL' &&
+              created.deliveryConfirmedAt &&
+              currentUser.id === created.toUserId
+            ) {
+              setTransferToConfirmReception(created);
+            } else if (isAdmin) {
+              setTransferToAuthorize(created);
+            }
+          }}
+        />
+      )}
+
+      {transferToConfirmDelivery && currentUser && (
+        <ConfirmDeliveryModal
+          transfer={transferToConfirmDelivery}
+          currentUser={currentUser}
+          onClose={() => setTransferToConfirmDelivery(null)}
+          onConfirmed={(updated) => {
+            setTransferToConfirmDelivery(null);
+            showToast('Entrega de caja confirmada correctamente');
+            loadCurrentSession();
+            if (activeTab === 'transfers') loadTransfers();
+            if (currentUser.id === updated.toUserId) {
+              setTransferToConfirmReception(updated);
+            }
+          }}
+        />
+      )}
+
+      {transferToAuthorize && (
+        <AuthorizeCashTransferModal
+          transfer={transferToAuthorize}
+          onClose={() => setTransferToAuthorize(null)}
+          onUpdated={(updated) => {
+            setTransferToAuthorize(null);
+            showToast(
+              updated.status === 'APPROVED'
+                ? 'Transferencia de caja autorizada correctamente'
+                : 'Solicitud de transferencia rechazada',
+            );
+            loadCurrentSession();
+            if (activeTab === 'transfers') loadTransfers();
+            if (
+              updated.status === 'APPROVED' &&
+              currentUser?.id === updated.toUserId
+            ) {
+              setTransferToConfirmReception(updated);
+            }
+          }}
+        />
+      )}
+
+      {transferToConfirmReception && currentUser && (
+        <ConfirmCashReceptionModal
+          transfer={transferToConfirmReception}
+          currentUser={currentUser}
+          onClose={() => setTransferToConfirmReception(null)}
+          onCompleted={(res) => {
+            setTransferToConfirmReception(null);
+            showToast(
+              res.message ||
+                'Transferencia completada correctamente. Ahora eres el responsable de la caja y puedes continuar registrando ventas.',
+            );
+            loadCurrentSession();
+            if (activeTab === 'transfers') loadTransfers();
+          }}
+        />
+      )}
+
+      {transferDetailItem && currentUser && (
+        <CashTransferDetailModal
+          transfer={transferDetailItem}
+          currentUser={currentUser}
+          onClose={() => setTransferDetailItem(null)}
+          onUpdated={(updated) => {
+            setTransferDetailItem(updated);
+            loadCurrentSession();
+            if (activeTab === 'transfers' || activeTab === 'pending_transfers') loadTransfers();
+          }}
+        />
+      )}
+
+      {transferToReject && (
+        <RejectCashTransferModal
+          transfer={transferToReject}
+          onClose={() => setTransferToReject(null)}
+          onRejected={() => {
+            setTransferToReject(null);
+            showToast('Solicitud de transferencia rechazada');
+            loadCurrentSession();
+            loadTransfers();
+          }}
+        />
+      )}
     </div>
   );
 };

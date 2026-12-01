@@ -1,5 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { User, Client, LoanCredit, DashboardMetrics, CurrentView } from './types';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { User, Client, LoanCredit, DashboardMetrics, CurrentView, CashTransfer } from './types';
+import { canApproveCashTransfers } from './utils/permissions';
 import { api, getAuthToken, removeAuthToken, setAuthToken } from './services/api';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
@@ -148,6 +151,90 @@ export default function App() {
     clientToDeactivate?: Client;
   } | null>(null);
 
+  // Cash transfer notifications state (Secciones 9, 10, 11, 20)
+  const [pendingTransfers, setPendingTransfers] = useState<CashTransfer[]>([]);
+  const [myLatestTransferNotification, setMyLatestTransferNotification] = useState<{
+    status: 'APPROVED' | 'REJECTED';
+    transferNumber: string;
+  } | null>(null);
+
+  const loadTransferNotifications = useCallback(async () => {
+    if (!currentUser) {
+      setPendingTransfers([]);
+      setMyLatestTransferNotification(null);
+      return;
+    }
+    try {
+      const isAdmin = canApproveCashTransfers(currentUser);
+      const relevantTransfersMap = new Map<string, CashTransfer>();
+
+      // 1. Cargar transferencias donde este usuario participa directamente (solicitante, emisor o receptor)
+      const myRes = await api.getCashTransfers({ userId: currentUser.id, limit: 15 });
+      const myTransfers: CashTransfer[] = Array.isArray(myRes) ? myRes : myRes?.items || [];
+
+      // A) Notificaciones operativas para el usuario:
+      myTransfers.forEach((t) => {
+        // - Si es el receptor y está PENDING o APPROVED (debe ver estado o confirmar recepción)
+        if (t.toUserId === currentUser.id && (t.status === 'PENDING' || t.status === 'APPROVED')) {
+          relevantTransfersMap.set(t.id, t);
+        }
+        // - Si es el cajero saliente y está PENDING (debe confirmar entrega o estar al tanto)
+        else if (t.fromUserId === currentUser.id && t.status === 'PENDING') {
+          relevantTransfersMap.set(t.id, t);
+        }
+      });
+
+      // 2. Si el usuario es Administrador o Supervisor con permiso de aprobación:
+      if (isAdmin) {
+        const adminRes = await api.getCashTransfers({ status: 'PENDING', limit: 20 });
+        const allPending: CashTransfer[] = Array.isArray(adminRes) ? adminRes : adminRes?.items || [];
+        allPending.forEach((t) => {
+          // Si el Admin es el solicitante o receptor, ya fue clasificado en su bandeja personal
+          if (t.toUserId === currentUser.id || t.requestedByUserId === currentUser.id) return;
+          // Solo mostrar solicitudes excepcionales o transferencias con incidencias que requieren decisión administrativa
+          if (t.modality === 'EXCEPTIONAL' || t.pendingIncident === true) {
+            relevantTransfersMap.set(t.id, t);
+          }
+        });
+      }
+
+      const filteredList = Array.from(relevantTransfersMap.values());
+      setPendingTransfers(filteredList);
+
+      // 3. Notificación de resolución para el solicitante
+      const recent = myTransfers.find(
+        (t) =>
+          (t.toUserId === currentUser.id || t.requestedByUserId === currentUser.id) &&
+          (t.status === 'APPROVED' || t.status === 'REJECTED'),
+      );
+      if (recent) {
+        setMyLatestTransferNotification({
+          status: recent.status as 'APPROVED' | 'REJECTED',
+          transferNumber: recent.requestNumber || (recent as any).transferNumber || '',
+        });
+      } else {
+        setMyLatestTransferNotification(null);
+      }
+    } catch {
+      // ignore
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (currentUser) {
+      loadTransferNotifications();
+      const interval = setInterval(loadTransferNotifications, 30000);
+      const handleUpdate = () => {
+        loadTransferNotifications();
+      };
+      window.addEventListener('cash-session-updated', handleUpdate);
+      return () => {
+        clearInterval(interval);
+        window.removeEventListener('cash-session-updated', handleUpdate);
+      };
+    }
+  }, [currentUser, loadTransferNotifications]);
+
   // Initialize auth check on mount
   useEffect(() => {
     const initAuth = async () => {
@@ -202,6 +289,117 @@ export default function App() {
     }
   }, [currentView, pathname, currentUser]);
 
+  // Capacitor Android Hardware / Gesture Back Button Handling
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    const backListenerPromise = CapApp.addListener('backButton', ({ canGoBack }) => {
+      // 1. Close alert dialog if open
+      if (alertData) {
+        setAlertData(null);
+        return;
+      }
+      // 2. Close mobile drawer if open
+      if (mobileSidebarOpen) {
+        setMobileSidebarOpen(false);
+        return;
+      }
+      // 3. Close open modals in top-down hierarchy
+      if (showSettingsModal) {
+        setShowSettingsModal(false);
+        return;
+      }
+      if (showProductFormModal) {
+        setShowProductFormModal(false);
+        return;
+      }
+      if (showImportProductsModal) {
+        setShowImportProductsModal(false);
+        return;
+      }
+      if (showDepartmentFormModal) {
+        setShowDepartmentFormModal(false);
+        return;
+      }
+      if (showSupplierFormModal) {
+        setShowSupplierFormModal(false);
+        return;
+      }
+      if (showLocationFormModal) {
+        setShowLocationFormModal(false);
+        return;
+      }
+      if (showPurchasesHistoryModal) {
+        setShowPurchasesHistoryModal(false);
+        return;
+      }
+      if (showPaymentsHistoryModal) {
+        setShowPaymentsHistoryModal(false);
+        return;
+      }
+      if (showRemindersModal) {
+        setShowRemindersModal(false);
+        return;
+      }
+      if (showPaymentModal) {
+        setShowPaymentModal(false);
+        return;
+      }
+      if (showAddDebtModal) {
+        setShowAddDebtModal(false);
+        return;
+      }
+      if (showStatementModal) {
+        setShowStatementModal(false);
+        return;
+      }
+      if (showClientFormModal) {
+        setShowClientFormModal(false);
+        return;
+      }
+      if (showLoginModal) {
+        setShowLoginModal(false);
+        return;
+      }
+
+      // 4. If no modal is open, navigate back or return to dashboard
+      if (currentView !== 'dashboard') {
+        if (canGoBack && window.history.length > 1) {
+          window.history.back();
+        } else {
+          navigate('/dashboard');
+          setCurrentView('dashboard');
+        }
+        return;
+      }
+
+      // 5. If already on dashboard, minimize the app
+      CapApp.minimizeApp();
+    });
+
+    return () => {
+      backListenerPromise.then((handle) => handle.remove());
+    };
+  }, [
+    alertData,
+    mobileSidebarOpen,
+    showSettingsModal,
+    showProductFormModal,
+    showImportProductsModal,
+    showDepartmentFormModal,
+    showSupplierFormModal,
+    showLocationFormModal,
+    showPurchasesHistoryModal,
+    showPaymentsHistoryModal,
+    showRemindersModal,
+    showPaymentModal,
+    showAddDebtModal,
+    showStatementModal,
+    showClientFormModal,
+    showLoginModal,
+    currentView,
+  ]);
+
   // Load clients and dashboard metrics
   const loadData = async () => {
     try {
@@ -224,16 +422,16 @@ export default function App() {
   const loadProductDomainData = async () => {
     if (typeof api.getProducts !== 'function') return;
     try {
-      const [prods, depts, sups, locs] = await Promise.all([
+      const [prodsRes, deptsRes, supsRes, locsRes] = await Promise.allSettled([
         api.getProducts(),
         api.getDepartments(),
         api.getSuppliers(),
         api.getLocations(),
       ]);
-      setProducts(prods);
-      setDepartments(depts);
-      setSuppliers(sups);
-      setLocations(locs);
+      if (prodsRes.status === 'fulfilled') setProducts(prodsRes.value);
+      if (deptsRes.status === 'fulfilled') setDepartments(deptsRes.value);
+      if (supsRes.status === 'fulfilled') setSuppliers(supsRes.value);
+      if (locsRes.status === 'fulfilled') setLocations(locsRes.value);
     } catch (err) {
       console.error('Error cargando datos de inventario:', err);
     }
@@ -735,7 +933,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <div className={`flex-1 flex flex-col min-w-0 ${sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'} min-h-screen pb-16 md:pb-0 transition-all duration-300 ease-in-out`}>
+      <div className={`flex-1 flex flex-col min-w-0 ${sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'} min-h-screen pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0 transition-all duration-300 ease-in-out`}>
         {/* Top Header Bar */}
         <Header
           searchQuery={searchQuery}
@@ -978,12 +1176,11 @@ export default function App() {
       </div>
 
       {/* Mobile Bottom Bar Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center py-2 z-40 shadow-lg">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center py-2 z-40 shadow-lg pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
         <button
           onClick={() => setCurrentView('dashboard')}
-          className={`flex flex-col items-center p-1 cursor-pointer ${
-            currentView === 'dashboard' ? 'text-indigo-600 font-bold' : 'text-slate-500'
-          }`}
+          className={`flex flex-col items-center p-1 cursor-pointer ${currentView === 'dashboard' ? 'text-indigo-600 font-bold' : 'text-slate-500'
+            }`}
         >
           <span className="material-symbols-outlined text-[20px]">dashboard</span>
           <span className="text-[10px] font-semibold mt-0.5">Inicio</span>
@@ -991,9 +1188,8 @@ export default function App() {
 
         <button
           onClick={() => setCurrentView('clients')}
-          className={`flex flex-col items-center p-1 cursor-pointer ${
-            currentView === 'clients' ? 'text-indigo-600 font-bold' : 'text-slate-500'
-          }`}
+          className={`flex flex-col items-center p-1 cursor-pointer ${currentView === 'clients' ? 'text-indigo-600 font-bold' : 'text-slate-500'
+            }`}
         >
           <span className="material-symbols-outlined text-[20px]">group</span>
           <span className="text-[10px] font-semibold mt-0.5">Clientes</span>
@@ -1001,9 +1197,8 @@ export default function App() {
 
         <button
           onClick={() => setCurrentView('debt')}
-          className={`flex flex-col items-center p-1 cursor-pointer ${
-            currentView === 'debt' ? 'text-indigo-600 font-bold' : 'text-slate-500'
-          }`}
+          className={`flex flex-col items-center p-1 cursor-pointer ${currentView === 'debt' ? 'text-indigo-600 font-bold' : 'text-slate-500'
+            }`}
         >
           <span className="material-symbols-outlined text-[20px]">shopping_bag</span>
           <span className="text-[10px] font-semibold mt-0.5">Deuda</span>
@@ -1011,9 +1206,8 @@ export default function App() {
 
         <button
           onClick={() => setCurrentView('bank')}
-          className={`flex flex-col items-center p-1 cursor-pointer ${
-            currentView === 'bank' ? 'text-indigo-600 font-bold' : 'text-slate-500'
-          }`}
+          className={`flex flex-col items-center p-1 cursor-pointer ${currentView === 'bank' ? 'text-indigo-600 font-bold' : 'text-slate-500'
+            }`}
         >
           <span className="material-symbols-outlined text-[20px]">account_balance</span>
           <span className="text-[10px] font-semibold mt-0.5">Banco</span>
@@ -1021,9 +1215,8 @@ export default function App() {
 
         <button
           onClick={() => setCurrentView('reports')}
-          className={`flex flex-col items-center p-1 cursor-pointer ${
-            currentView === 'reports' ? 'text-indigo-600 font-bold' : 'text-slate-500'
-          }`}
+          className={`flex flex-col items-center p-1 cursor-pointer ${currentView === 'reports' ? 'text-indigo-600 font-bold' : 'text-slate-500'
+            }`}
         >
           <span className="material-symbols-outlined text-[20px]">analytics</span>
           <span className="text-[10px] font-semibold mt-0.5">Reportes</span>
@@ -1110,23 +1303,22 @@ export default function App() {
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6">
             <div className="flex items-center gap-3 mb-3">
               <span
-                className={`material-symbols-outlined text-[28px] ${
-                  alertData.type === 'error'
-                    ? 'text-rose-600'
-                    : alertData.type === 'warning'
+                className={`material-symbols-outlined text-[28px] ${alertData.type === 'error'
+                  ? 'text-rose-600'
+                  : alertData.type === 'warning'
                     ? 'text-amber-600'
                     : alertData.type === 'success'
-                    ? 'text-emerald-600'
-                    : 'text-indigo-600'
-                }`}
+                      ? 'text-emerald-600'
+                      : 'text-indigo-600'
+                  }`}
               >
                 {alertData.type === 'error'
                   ? 'cancel'
                   : alertData.type === 'warning'
-                  ? 'warning'
-                  : alertData.type === 'success'
-                  ? 'check_circle'
-                  : 'info'}
+                    ? 'warning'
+                    : alertData.type === 'success'
+                      ? 'check_circle'
+                      : 'info'}
               </span>
               <h3 className="text-lg font-extrabold text-slate-900">{alertData.title}</h3>
             </div>
@@ -1326,7 +1518,7 @@ export default function App() {
                     Sin iniciar sesión
                   </div>
                 )}
-                
+
                 <button
                   onClick={() => {
                     setShowSettingsModal(false);

@@ -26,6 +26,9 @@ import {
   CashSession,
   CashSessionSummary,
   CashMovement,
+  CashTransfer,
+  CashTransferModality,
+  CashTransferStatus,
   Receipt,
   ReceiptConfig,
 } from '../types';
@@ -869,7 +872,7 @@ export const api = {
 
   closeCashSession: (
     sessionId: string,
-    data: { countedCashAmount: number; notes?: string },
+    data: { countedCashAmount: number; notes?: string; lastMovementCount?: number },
   ) =>
     request<CashSession>(`/api/cash/sessions/${sessionId}/close`, {
       method: 'POST',
@@ -975,5 +978,162 @@ export const api = {
   reprintSaleReceipt: (saleId: string) =>
     request<Receipt>(`/api/sales/${saleId}/receipt/reprint`, {
       method: 'POST',
+    }),
+
+  // =========================================================================
+  // TRANSFERENCIA DE CAJA Y RELEVO DE CAJEROS
+  // =========================================================================
+  getAvailableCashiers: (storeId?: string) =>
+    request<{ id: string; name: string; email: string; role: string; status: string }[]>(
+      storeId && storeId !== 'all'
+        ? `/api/cash-transfers/cashiers?storeId=${storeId}`
+        : '/api/cash-transfers/cashiers',
+    ),
+
+  createCashTransfer: (data: {
+    cashSessionId?: string;
+    cashRegisterId?: string;
+    toUserId?: string;
+    modality: CashTransferModality;
+    reason: string;
+    observations?: string;
+    confirmDeliveryNow?: boolean;
+  }) =>
+    request<CashTransfer>('/api/cash-transfers', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  getCashTransfers: (params?: {
+    storeId?: string;
+    cashRegisterId?: string;
+    cashSessionId?: string;
+    status?: CashTransferStatus | string;
+    modality?: CashTransferModality | string;
+    userId?: string;
+    pendingIncident?: boolean;
+    startDate?: string;
+    endDate?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const urlParams = new URLSearchParams();
+    if (params?.storeId && params.storeId !== 'all') urlParams.append('storeId', params.storeId);
+    if (params?.cashRegisterId && params.cashRegisterId !== 'all')
+      urlParams.append('cashRegisterId', params.cashRegisterId);
+    if (params?.cashSessionId) urlParams.append('cashSessionId', params.cashSessionId);
+    if (params?.status && params.status !== 'all') urlParams.append('status', params.status);
+    if (params?.modality && params.modality !== 'all')
+      urlParams.append('modality', params.modality);
+    if (params?.userId && params.userId !== 'all') urlParams.append('userId', params.userId);
+    if (params?.pendingIncident !== undefined)
+      urlParams.append('pendingIncident', String(params.pendingIncident));
+    if (params?.startDate) urlParams.append('startDate', params.startDate);
+    if (params?.endDate) urlParams.append('endDate', params.endDate);
+    if (params?.page) urlParams.append('page', String(params.page));
+    if (params?.limit) urlParams.append('limit', String(params.limit));
+    return request<{
+      items: CashTransfer[];
+      pagination: { total: number; page: number; limit: number; totalPages: number };
+    }>(`/api/cash-transfers?${urlParams.toString()}`);
+  },
+
+  getCashTransfersHistory: (params?: {
+    storeId?: string;
+    cashRegisterId?: string;
+    cashSessionId?: string;
+    status?: CashTransferStatus | string;
+    modality?: CashTransferModality | string;
+    userId?: string;
+    pendingIncident?: boolean;
+    startDate?: string;
+    endDate?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const urlParams = new URLSearchParams();
+    if (params?.storeId && params.storeId !== 'all') urlParams.append('storeId', params.storeId);
+    if (params?.cashRegisterId && params.cashRegisterId !== 'all')
+      urlParams.append('cashRegisterId', params.cashRegisterId);
+    if (params?.cashSessionId) urlParams.append('cashSessionId', params.cashSessionId);
+    if (params?.status && params.status !== 'all') urlParams.append('status', params.status);
+    if (params?.modality && params.modality !== 'all')
+      urlParams.append('modality', params.modality);
+    if (params?.userId && params.userId !== 'all') urlParams.append('userId', params.userId);
+    if (params?.pendingIncident !== undefined)
+      urlParams.append('pendingIncident', String(params.pendingIncident));
+    if (params?.startDate) urlParams.append('startDate', params.startDate);
+    if (params?.endDate) urlParams.append('endDate', params.endDate);
+    if (params?.page) urlParams.append('page', String(params.page));
+    if (params?.limit) urlParams.append('limit', String(params.limit));
+    return request<{
+      items: CashTransfer[];
+      pagination: { total: number; page: number; limit: number; totalPages: number };
+    }>(`/api/cash-transfers/history?${urlParams.toString()}`);
+  },
+
+  getCashTransferById: (id: string) =>
+    request<CashTransfer>(`/api/cash-transfers/${id}`),
+
+  confirmCashTransferDelivery: (
+    id: string,
+    data?: { notes?: string; cashierPassword?: string },
+  ) =>
+    request<CashTransfer>(`/api/cash-transfers/${id}/confirm-delivery`, {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    }),
+
+  approveCashTransfer: (
+    id: string,
+    data?: {
+      countedCashAmount?: number;
+      arqueoObservations?: string;
+      observations?: string;
+      authorizationNotes?: string;
+      skipArqueo?: boolean;
+      noArqueoReason?: string;
+    },
+  ) =>
+    request<CashTransfer>(`/api/cash-transfers/${id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    }),
+
+  rejectCashTransfer: (id: string, data?: { rejectionReason?: string; reason?: string }) =>
+    request<CashTransfer>(`/api/cash-transfers/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    }),
+
+  cancelCashTransfer: (id: string, data?: { cancellationReason?: string }) =>
+    request<CashTransfer>(`/api/cash-transfers/${id}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    }),
+
+  confirmCashTransferReception: (
+    id: string,
+    data?: {
+      countedCashAmount?: number;
+      arqueoObservations?: string;
+      observations?: string;
+    },
+  ) =>
+    request<CashTransfer & { session?: CashSession; message?: string }>(
+      `/api/cash-transfers/${id}/confirm-reception`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data || {}),
+      },
+    ),
+
+  resolveCashTransferIncident: (
+    id: string,
+    data: { resolutionNotes: string; countedCashAmount?: number },
+  ) =>
+    request<CashTransfer>(`/api/cash-transfers/${id}/resolve-incident`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
     }),
 };

@@ -267,7 +267,7 @@ export const StoreCashRegistersTab: React.FC<StoreCashRegistersTabProps> = ({
                         {hasOpenSession ? (
                           <span
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
-                            title={`Turno abierto por ${reg.activeSession?.openedByUser?.name || 'Cajero'}`}
+                            title={`Operado por ${reg.activeSession?.currentResponsibleUser?.name || reg.activeSession?.openedByUser?.name || 'Cajero'}`}
                           >
                             <span className="material-symbols-outlined text-[12px]">lock_open</span>
                             <span>Turno Abierto</span>

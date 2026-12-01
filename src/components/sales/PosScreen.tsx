@@ -1,11 +1,18 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Product, Location, Client, CreateSalePayload, Sale, CashSession, User } from '../../types';
+import { Product, Location, Client, CreateSalePayload, Sale, CashSession, CashTransfer, User } from '../../types';
 import { formatCurrency } from '../../utils/loanCalculations';
 import { api } from '../../services/api';
 import { ClientSelector } from '../ClientSelector';
 import { CheckoutModal } from './CheckoutModal';
 import { SaleSuccessModal } from './SaleSuccessModal';
 import { OpenCashModal } from '../cash/OpenCashModal';
+import {
+  CashOccupiedModal,
+  RequestCashTransferModal,
+  AuthorizeCashTransferModal,
+  ConfirmCashReceptionModal,
+  ConfirmDeliveryModal,
+} from '../cash/CashTransferModals';
 
 export interface CartLine {
   productId: string;
@@ -121,9 +128,29 @@ export const PosScreen: React.FC<PosScreenProps> = ({
   const [editingSale, setEditingSale] = useState<Sale | null>(null);
   const [showOpenCashModal, setShowOpenCashModal] = useState<boolean>(false);
 
+  // Cash Transfer Modals state
+  const [showOccupiedModal, setShowOccupiedModal] = useState<boolean>(false);
+  const [showRequestTransferModal, setShowRequestTransferModal] = useState<boolean>(false);
+  const [transferToAuthorize, setTransferToAuthorize] = useState<CashTransfer | null>(null);
+  const [transferToConfirmReception, setTransferToConfirmReception] = useState<CashTransfer | null>(null);
+  const [transferToConfirmDelivery, setTransferToConfirmDelivery] = useState<CashTransfer | null>(null);
+
   // Cash Session State (Etapa 3)
   const [activeCashSession, setActiveCashSession] = useState<CashSession | null>(null);
   const [loadingCashSession, setLoadingCashSession] = useState<boolean>(false);
+
+  const responsibleUserId =
+    activeCashSession?.currentResponsibleUserId ||
+    activeCashSession?.openedByUserId ||
+    null;
+
+  const isOccupiedByOtherUser = Boolean(
+    activeCashSession &&
+    activeCashSession.status === 'OPEN' &&
+    currentUser?.id &&
+    responsibleUserId &&
+    responsibleUserId !== currentUser.id,
+  );
 
   const loadCashSession = useCallback(async () => {
     if (!selectedStoreId) return;
@@ -131,15 +158,36 @@ export const PosScreen: React.FC<PosScreenProps> = ({
     try {
       const sess = await api.getCurrentCashSession(selectedStoreId);
       setActiveCashSession(sess);
+      const respId = sess?.currentResponsibleUserId || sess?.openedByUserId || null;
+      if (
+        sess &&
+        sess.status === 'OPEN' &&
+        currentUser?.id &&
+        respId &&
+        respId !== currentUser.id
+      ) {
+        setShowOccupiedModal(true);
+      } else {
+        setShowOccupiedModal(false);
+      }
     } catch {
       setActiveCashSession(null);
     } finally {
       setLoadingCashSession(false);
     }
-  }, [selectedStoreId]);
+  }, [selectedStoreId, currentUser?.id]);
 
   useEffect(() => {
     loadCashSession();
+  }, [loadCashSession]);
+
+  // Sincronización reactiva en tiempo real ante eventos de transferencia de caja
+  useEffect(() => {
+    const handleCashSessionUpdated = () => {
+      loadCashSession();
+    };
+    window.addEventListener('cash-session-updated', handleCashSessionUpdated);
+    return () => window.removeEventListener('cash-session-updated', handleCashSessionUpdated);
   }, [loadCashSession]);
 
   // Focus search input on mount and after actions
@@ -298,10 +346,10 @@ export const PosScreen: React.FC<PosScreenProps> = ({
       prev.map((item) =>
         item.productId === productId
           ? {
-              ...item,
-              quantity: intQty,
-              lineTotal: Math.round(intQty * item.unitPrice * 100) / 100,
-            }
+            ...item,
+            quantity: intQty,
+            lineTotal: Math.round(intQty * item.unitPrice * 100) / 100,
+          }
           : item,
       ),
     );
@@ -440,10 +488,38 @@ export const PosScreen: React.FC<PosScreenProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           {/* Cash Session Status */}
           {activeCashSession && activeCashSession.status === 'OPEN' ? (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-700 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{activeCashSession.cashRegister?.name || 'Caja'} · Turno abierto</span>
-            </div>
+            isOccupiedByOtherUser ? (
+              <button
+                type="button"
+                onClick={() => setShowOccupiedModal(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-xl text-xs font-bold text-amber-900 shrink-0 cursor-pointer transition-colors"
+              >
+                <span className="w-2 h-2 rounded-full bg-amber-600 animate-pulse" />
+                <span>
+                  {activeCashSession.cashRegister?.name || 'Caja'} · En uso por{' '}
+                  {activeCashSession.currentResponsibleUser?.name ||
+                    activeCashSession.openedByUser?.name ||
+                    'otro usuario'}
+                </span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-700 shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>{activeCashSession.cashRegister?.name || 'Caja'} · Turno abierto</span>
+                </div>
+                {currentUser && responsibleUserId === currentUser.id && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRequestTransferModal(true)}
+                    className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold rounded-xl text-xs transition-colors cursor-pointer shrink-0"
+                    title="Transferir responsabilidad de la caja a otro cajero"
+                  >
+                    ⇄ Relevo / Transferir
+                  </button>
+                )}
+              </div>
+            )
           ) : (
             <button
               type="button"
@@ -594,9 +670,8 @@ export const PosScreen: React.FC<PosScreenProps> = ({
                       }}
                       onClick={() => addProductToCart(p)}
                       onMouseEnter={() => setHighlightedIndex(idx)}
-                      className={`p-3 flex items-center justify-between text-xs cursor-pointer transition-colors ${
-                        isHighlighted ? 'bg-indigo-50/80 text-indigo-950' : 'hover:bg-slate-50'
-                      }`}
+                      className={`p-3 flex items-center justify-between text-xs cursor-pointer transition-colors ${isHighlighted ? 'bg-indigo-50/80 text-indigo-950' : 'hover:bg-slate-50'
+                        }`}
                     >
                       <div className="min-w-0 pr-3">
                         <div className="font-bold text-slate-900 truncate flex items-center gap-2">
@@ -838,10 +913,10 @@ export const PosScreen: React.FC<PosScreenProps> = ({
                     <span className="font-mono font-bold text-emerald-700">
                       {selectedClient.creditLimit > 0
                         ? formatCurrency(
-                            selectedClient.availableCredit !== null && selectedClient.availableCredit !== undefined
-                              ? selectedClient.availableCredit
-                              : Math.max(0, selectedClient.creditLimit - (selectedClient.dailyDebtBalance || 0)),
-                          )
+                          selectedClient.availableCredit !== null && selectedClient.availableCredit !== undefined
+                            ? selectedClient.availableCredit
+                            : Math.max(0, selectedClient.creditLimit - (selectedClient.dailyDebtBalance || 0)),
+                        )
                         : 'Sin límite'}
                     </span>
                   </div>
@@ -928,6 +1003,33 @@ export const PosScreen: React.FC<PosScreenProps> = ({
               </div>
             )}
 
+            {isOccupiedByOtherUser && activeCashSession && (
+              <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 space-y-2">
+                <div className="flex items-center gap-1.5 font-bold">
+                  <span className="material-symbols-outlined text-amber-600 text-base">lock</span>
+                  <span>Caja actualmente en uso</span>
+                </div>
+                <p className="text-[11px] text-amber-800">
+                  Asignada a{' '}
+                  <strong>
+                    {activeCashSession.currentResponsibleUser?.name ||
+                      activeCashSession.openedByUser?.name ||
+                      'otro cajero'}
+                  </strong>
+                  . Para continuar operando, debes solicitar o confirmar una transferencia de caja.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowOccupiedModal(true)}
+                  className="w-full py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs transition cursor-pointer"
+                >
+                  {activeCashSession.activeTransfer
+                    ? 'Ver solicitud / Confirmar recepción'
+                    : 'Solicitar transferencia de caja'}
+                </button>
+              </div>
+            )}
+
             <div className="pt-2 space-y-2">
               <button
                 type="button"
@@ -936,7 +1038,8 @@ export const PosScreen: React.FC<PosScreenProps> = ({
                   cart.length === 0 ||
                   !selectedStore ||
                   !activeCashSession ||
-                  activeCashSession.status !== 'OPEN'
+                  activeCashSession.status !== 'OPEN' ||
+                  isOccupiedByOtherUser
                 }
                 className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 disabled:opacity-50 transition-all cursor-pointer"
               >
@@ -1053,6 +1156,110 @@ export const PosScreen: React.FC<PosScreenProps> = ({
           onNavigateToStoreRegisters?.(targetStoreId);
         }}
       />
+
+      {/* SECCIÓN 6: Modal Caja actualmente en uso */}
+      {showOccupiedModal && activeCashSession && currentUser && (
+        <CashOccupiedModal
+          session={activeCashSession}
+          currentUser={currentUser}
+          onClose={() => setShowOccupiedModal(false)}
+          onRequestTransfer={() => {
+            setShowOccupiedModal(false);
+            setShowRequestTransferModal(true);
+          }}
+          onConfirmReception={(transfer) => {
+            setShowOccupiedModal(false);
+            setTransferToConfirmReception(transfer);
+          }}
+          onManageTransfer={(transfer) => {
+            setShowOccupiedModal(false);
+            if (transfer) {
+              setTransferToAuthorize(transfer);
+            } else {
+              setShowRequestTransferModal(true);
+            }
+          }}
+        />
+      )}
+
+      {/* SECCIÓN 7: Modal Solicitar transferencia de caja */}
+      {showRequestTransferModal && activeCashSession && currentUser && (
+        <RequestCashTransferModal
+          session={activeCashSession}
+          currentUser={currentUser}
+          onClose={() => setShowRequestTransferModal(false)}
+          onCreated={(created) => {
+            setShowRequestTransferModal(false);
+            loadCashSession();
+            if (
+              created.modality === 'NORMAL' &&
+              !created.deliveryConfirmedAt &&
+              currentUser.id !== created.fromUserId
+            ) {
+              setTransferToConfirmDelivery(created);
+            } else if (
+              created.modality === 'NORMAL' &&
+              created.deliveryConfirmedAt &&
+              currentUser.id === created.toUserId
+            ) {
+              setTransferToConfirmReception(created);
+            } else if (currentUser.role === 'Administrador') {
+              setTransferToAuthorize(created);
+            }
+          }}
+        />
+      )}
+
+      {/* Confirmación de entrega por Cajero Saliente (Normal) */}
+      {transferToConfirmDelivery && currentUser && (
+        <ConfirmDeliveryModal
+          transfer={transferToConfirmDelivery}
+          currentUser={currentUser}
+          onClose={() => setTransferToConfirmDelivery(null)}
+          onConfirmed={(updated) => {
+            setTransferToConfirmDelivery(null);
+            loadCashSession();
+            if (currentUser.id === updated.toUserId) {
+              setTransferToConfirmReception(updated);
+            }
+          }}
+        />
+      )}
+
+      {/* SECCIÓN 9: Autorizar transferencia de caja (Administrador) */}
+      {transferToAuthorize && (
+        <AuthorizeCashTransferModal
+          transfer={transferToAuthorize}
+          onClose={() => setTransferToAuthorize(null)}
+          onUpdated={(updated) => {
+            setTransferToAuthorize(null);
+            loadCashSession();
+            if (
+              updated.status === 'APPROVED' &&
+              currentUser?.id === updated.toUserId
+            ) {
+              setTransferToConfirmReception(updated);
+            }
+          }}
+        />
+      )}
+
+      {/* SECCIÓN 10: Confirmar recepción de caja (Cajero Receptor) */}
+      {transferToConfirmReception && currentUser && (
+        <ConfirmCashReceptionModal
+          transfer={transferToConfirmReception}
+          currentUser={currentUser}
+          onClose={() => {
+            setTransferToConfirmReception(null);
+            loadCashSession();
+          }}
+          onCompleted={() => {
+            setTransferToConfirmReception(null);
+            setShowOccupiedModal(false);
+            loadCashSession();
+          }}
+        />
+      )}
     </div>
   );
 };

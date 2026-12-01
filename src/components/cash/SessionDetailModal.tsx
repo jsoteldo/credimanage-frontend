@@ -133,9 +133,17 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
                   <span className="text-slate-500 text-[11px]">Por: {session.openedByUser?.name || 'Usuario'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block font-medium">Cierre:</span>
+                  <span className="text-slate-500 block font-medium">
+                    {session.status === 'OPEN' ? 'Responsable Activo:' : 'Cierre:'}
+                  </span>
                   <strong className="text-slate-900 block text-sm font-bold">
-                    {session.closedAt ? formatDate(session.closedAt) : 'Turno aún abierto'}
+                    {session.status === 'OPEN'
+                      ? session.currentResponsibleUser?.name ||
+                        session.openedByUser?.name ||
+                        'Usuario'
+                      : session.closedAt
+                        ? formatDate(session.closedAt)
+                        : 'Turno aún abierto'}
                   </strong>
                   {session.closedByUser && (
                     <span className="text-slate-500 text-[11px]">Por: {session.closedByUser.name}</span>
@@ -160,6 +168,116 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
                   </strong>
                 </div>
               </div>
+
+              {/* SECCIÓN 15: Consolidación de Turnos de Cajeros y Transferencias */}
+              {((session.shifts && session.shifts.length > 0) ||
+                (session.transfers && session.transfers.length > 0)) && (
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                      Consolidación de Turnos y Transferencias ({session.shifts?.length || 1} turnos)
+                    </h4>
+                    {session.consolidation && session.consolidation.pendingIncidentsCount > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                        {session.consolidation.pendingIncidentsCount} incidencia(s) sin arqueo
+                      </span>
+                    )}
+                  </div>
+
+                  {session.shifts && session.shifts.length > 0 && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-bold text-slate-500 uppercase">
+                        Turnos de cajeros en esta sesión:
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {session.shifts.map((sh) => (
+                          <div
+                            key={sh.id}
+                            className="p-2.5 bg-white rounded-xl border border-slate-200 text-xs flex items-center justify-between"
+                          >
+                            <div>
+                              <div className="font-bold text-slate-900">
+                                Turno #{sh.shiftNumber}: {sh.user?.name || sh.userId}
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                {formatDate(sh.startedAt)} →{' '}
+                                {sh.endedAt ? formatDate(sh.endedAt) : 'Activo'}
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  sh.status === 'ACTIVE'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : sh.status === 'TRANSFERRED'
+                                      ? 'bg-indigo-100 text-indigo-800'
+                                      : 'bg-slate-100 text-slate-700'
+                                }`}
+                              >
+                                {sh.status}
+                              </span>
+                              {sh.salesCount !== undefined && (
+                                <div className="text-[11px] font-bold text-slate-700 mt-0.5">
+                                  {sh.salesCount} venta(s) · S/ {Number(sh.salesTotal || 0).toFixed(2)}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {session.transfers && session.transfers.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <span className="text-[11px] font-bold text-slate-500 uppercase">
+                        Transferencias y Arqueos Intermedios:
+                      </span>
+                      <div className="space-y-1.5">
+                        {session.transfers.map((tr) => (
+                          <div
+                            key={tr.id}
+                            className="p-2.5 bg-white rounded-xl border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2"
+                          >
+                            <div>
+                              <span className="font-bold text-indigo-700">
+                                {tr.requestNumber}
+                              </span>{' '}
+                              ({tr.modality === 'EXCEPTIONAL' ? 'Excepcional' : 'Normal'}):{' '}
+                              <strong>{tr.fromUser?.name || tr.fromUserId}</strong> →{' '}
+                              <strong>{tr.toUser?.name || tr.toUserId}</strong>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {tr.withoutArqueo ? (
+                                <span className="text-[11px] font-bold text-amber-700">
+                                  Sin arqueo
+                                </span>
+                              ) : tr.differenceAmount !== null &&
+                                tr.differenceAmount !== undefined ? (
+                                <span
+                                  className={`text-[11px] font-bold ${
+                                    Number(tr.differenceAmount) === 0
+                                      ? 'text-emerald-700'
+                                      : Number(tr.differenceAmount) > 0
+                                        ? 'text-blue-700'
+                                        : 'text-rose-700'
+                                  }`}
+                                >
+                                  Dif. Arqueo: {Number(tr.differenceAmount) > 0 ? '+' : ''}S/{' '}
+                                  {Number(tr.differenceAmount).toFixed(2)}
+                                </span>
+                              ) : null}
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                                {tr.status}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Arqueo Balance Card */}
               <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">

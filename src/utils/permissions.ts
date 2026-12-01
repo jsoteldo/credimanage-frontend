@@ -38,6 +38,10 @@ export function hasPermission(
       'cash.open',
       'cash.close',
       'cash.view',
+      'cash.cash_in',
+      'cash.cash_out',
+      'CAJA_INGRESAR_EFECTIVO',
+      'CAJA_RETIRAR_EFECTIVO',
     ];
     return allCodes.some((code) => defaultCajeroPermissions.includes(code));
   }
@@ -131,5 +135,13 @@ export function canCloseCash(user: User | null): boolean {
 
 export function canViewCash(user: User | null): boolean {
   return hasPermission(user, 'cash.view', 'CAJA_CONSULTAR_HISTORIAL');
+}
+
+export function canApproveCashTransfers(user: User | null): boolean {
+  return hasPermission(
+    user,
+    'cash.approve_transfers',
+    'CAJA_APROBAR_TRANSFERENCIAS',
+  );
 }
 

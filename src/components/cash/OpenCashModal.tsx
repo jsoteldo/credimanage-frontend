@@ -21,6 +21,7 @@ export const OpenCashModal: React.FC<OpenCashModalProps> = ({
   initialStoreId,
   onConfigureRegisters,
 }) => {
+  const [localStores, setLocalStores] = useState<Location[]>(stores || []);
   const [storeId, setStoreId] = useState<string>(initialStoreId || '');
   const [cashRegisterId, setCashRegisterId] = useState<string>('');
   const [openingCashAmount, setOpeningCashAmount] = useState<string>('0.00');
@@ -31,12 +32,34 @@ export const OpenCashModal: React.FC<OpenCashModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (stores && stores.length > 0) {
+      setLocalStores(stores);
+    }
+  }, [stores]);
+
+  useEffect(() => {
+    if (isOpen && localStores.length === 0) {
+      api
+        .getLocations({ type: 'STORE', active: 'true' })
+        .then((locs) => {
+          if (locs && locs.length > 0) {
+            setLocalStores(locs);
+            if (!storeId) {
+              setStoreId(locs[0].id);
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }, [isOpen, localStores.length, storeId]);
+
+  useEffect(() => {
     if (initialStoreId) {
       setStoreId(initialStoreId);
-    } else if (stores.length > 0 && !storeId) {
-      setStoreId(stores[0].id);
+    } else if (localStores.length > 0 && !storeId) {
+      setStoreId(localStores[0].id);
     }
-  }, [initialStoreId, stores]);
+  }, [initialStoreId, localStores, storeId]);
 
   useEffect(() => {
     if (isOpen && storeId) {
@@ -164,7 +187,7 @@ export const OpenCashModal: React.FC<OpenCashModalProps> = ({
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
               required
             >
-              {stores.map((s) => (
+              {localStores.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.code || 'S/C'})
                 </option>

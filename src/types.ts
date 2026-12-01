@@ -643,9 +643,11 @@ export interface CashSessionSummary {
   cashDebtPayments: number;
   cashLoanPayments: number;
   cashSaleReversals: number;
+  closingAdjustments?: number;
   expectedCashAmount: number;
   totalSalesAmount: number;
   salesCount: number;
+  movementsCount?: number;
   methodsSummary: {
     CASH: number;
     YAPE: number;
@@ -656,12 +658,102 @@ export interface CashSessionSummary {
   };
 }
 
+export type CashShiftStatus = 'ACTIVE' | 'TRANSFERRED' | 'CLOSED';
+export type CashTransferModality = 'NORMAL' | 'EXCEPTIONAL';
+export type CashTransferStatus =
+  | 'PENDING'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'COMPLETED'
+  | 'CANCELLED';
+
+export interface CashShift {
+  id: string;
+  businessId?: string;
+  cashSessionId: string;
+  cashRegisterId: string;
+  storeId: string;
+  userId: string;
+  shiftNumber: number;
+  startedAt: string;
+  endedAt?: string | null;
+  initialExpectedCash: number;
+  finalExpectedCash?: number | null;
+  countedCash?: number | null;
+  differenceAmount?: number | null;
+  status: CashShiftStatus;
+  notes?: string | null;
+  user?: { id: string; name: string; email?: string };
+  salesCount?: number;
+  salesTotal?: number;
+  cashInTotal?: number;
+  cashOutTotal?: number;
+}
+
+export interface CashTransfer {
+  id: string;
+  businessId?: string;
+  requestNumber: string;
+  cashSessionId: string;
+  cashRegisterId: string;
+  storeId: string;
+  fromShiftId?: string | null;
+  toShiftId?: string | null;
+  fromUserId: string;
+  toUserId: string;
+  requestedByUserId: string;
+  authorizedByUserId?: string | null;
+  modality: CashTransferModality;
+  reason: string;
+  observations?: string | null;
+  status: CashTransferStatus;
+  expectedCashAmount?: number | null;
+  countedCashAmount?: number | null;
+  differenceAmount?: number | null;
+  arqueoObservations?: string | null;
+  withoutArqueo: boolean;
+  noArqueoReason?: string | null;
+  pendingIncident: boolean;
+  incidentResolvedAt?: string | null;
+  incidentResolvedById?: string | null;
+  incidentResolutionNotes?: string | null;
+  deliveryConfirmedAt?: string | null;
+  deliveryConfirmedById?: string | null;
+  requestedAt: string;
+  approvedAt?: string | null;
+  rejectedAt?: string | null;
+  rejectionReason?: string | null;
+  cancelledAt?: string | null;
+  cancellationReason?: string | null;
+  receptionConfirmedAt?: string | null;
+  completedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  liveExpectedCashAmount?: number;
+  message?: string;
+  cashRegister?: { id: string; name: string; code: string; status?: CashRegisterStatus };
+  store?: { id: string; name: string; code?: string | null };
+  cashSession?: Partial<CashSession>;
+  fromUser?: { id: string; name: string; email?: string; role?: string };
+  toUser?: { id: string; name: string; email?: string; role?: string };
+  requestedByUser?: { id: string; name: string; email?: string; role?: string };
+  authorizedByUser?: { id: string; name: string; email?: string; role?: string } | null;
+  approvedBy?: { id: string; name: string; email?: string; role?: string } | null;
+  rejectedBy?: { id: string; name: string; email?: string; role?: string } | null;
+  deliveryConfirmedBy?: { id: string; name: string; email?: string; role?: string } | null;
+  incidentResolvedBy?: { id: string; name: string; email?: string; role?: string } | null;
+  fromShift?: CashShift | null;
+  toShift?: CashShift | null;
+}
+
 export interface CashSession {
   id: string;
   businessId?: string;
   cashRegisterId: string;
   storeId: string;
   openedByUserId: string;
+  currentResponsibleUserId?: string | null;
+  activeShiftId?: string | null;
   openedAt: string;
   openingCashAmount: number;
   status: CashSessionStatus;
@@ -676,10 +768,23 @@ export interface CashSession {
   cashRegister?: CashRegister;
   store?: { id: string; name: string; code?: string | null };
   openedByUser?: { id: string; name: string; email?: string };
+  currentResponsibleUser?: { id: string; name: string; email?: string } | null;
   closedByUser?: { id: string; name: string; email?: string } | null;
+  isAssignedToCurrentUser?: boolean;
+  activeTransfer?: CashTransfer | null;
+  shifts?: CashShift[];
+  transfers?: CashTransfer[];
+  consolidation?: {
+    shiftsCount: number;
+    completedTransfersCount: number;
+    intermediateDifferencesTotal: number;
+    pendingIncidentsCount: number;
+    pendingIncidents: CashTransfer[];
+  };
   summary?: CashSessionSummary;
   differenceType?: 'CUADRA' | 'SOBRANTE' | 'FALTANTE';
   movements?: CashMovement[];
+  sales?: Sale[];
 }
 
 export interface CashMovement {

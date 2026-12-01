@@ -418,6 +418,177 @@ describe('ETAPA 3 — Frontend Cash & Receipt Domain Tests', () => {
     });
   });
 
+  it('K. Regresión caso real: CloseCashModal visualiza desglose 361.00 + 53.20 = 414.20 con cuadre exacto', async () => {
+    const realCaseSummary = {
+      ...mockSummary,
+      openingCash: 361.0,
+      cashSales: 53.2,
+      cashDebtPayments: 0,
+      cashLoanPayments: 0,
+      cashIn: 0,
+      cashOut: 0,
+      cashSaleReversals: 0,
+      expectedCashAmount: 414.2,
+    };
+    (api.getCashSessionSummary as any).mockResolvedValue(realCaseSummary);
+
+    render(
+      <CloseCashModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        session={mockActiveSession}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('S/ 361.00')).toBeInTheDocument();
+      expect(screen.getByText('+S/ 53.20')).toBeInTheDocument();
+      expect(screen.getByText('S/ 414.20')).toBeInTheDocument();
+    });
+
+    const countedInput = screen.getByPlaceholderText('414.20');
+    fireEvent.change(countedInput, { target: { value: '414.20' } });
+
+    expect(screen.getByText(/Cuadra Exacto \(S\/ 0\.00\)/i)).toBeInTheDocument();
+  });
+
+  it('L. CloseCashModal transparenta cobranzas de préstamos/créditos en efectivo', async () => {
+    const loanPaymentSummary = {
+      ...mockSummary,
+      openingCash: 361.0,
+      cashSales: 53.2,
+      cashDebtPayments: 0,
+      cashLoanPayments: 3000.0,
+      cashIn: 0,
+      cashOut: 0,
+      cashSaleReversals: 0,
+      expectedCashAmount: 3414.2,
+    };
+    (api.getCashSessionSummary as any).mockResolvedValue(loanPaymentSummary);
+
+    render(
+      <CloseCashModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        session={mockActiveSession}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('S/ 361.00')).toBeInTheDocument();
+      expect(screen.getByText('+S/ 53.20')).toBeInTheDocument();
+      expect(screen.getByText('+S/ 3000.00')).toBeInTheDocument();
+      expect(screen.getByText('S/ 3414.20')).toBeInTheDocument();
+      expect(screen.getByText(/Cobranza crédito \/ préstamo \(efectivo\)/i)).toBeInTheDocument();
+    });
+  });
+
+  it('M. Caso real completo (361 + 67.20 + 3000 + 12 - 45 = 3395.20): refresca arqueo y cierra con Cuadra Exacto', async () => {
+    const fullCaseSummary = {
+      ...mockSummary,
+      openingCash: 361.0,
+      cashSales: 67.2,
+      cashDebtPayments: 0,
+      cashLoanPayments: 3000.0,
+      cashIn: 12.0,
+      cashOut: 45.0,
+      cashSaleReversals: 0,
+      expectedCashAmount: 3395.2,
+      movementsCount: 5,
+    };
+    (api.getCashSessionSummary as any).mockResolvedValue(fullCaseSummary);
+    (api.closeCashSession as any).mockResolvedValue({
+      ...mockActiveSession,
+      status: 'CLOSED',
+      expectedCashAmount: 3395.2,
+      countedCashAmount: 3395.2,
+      differenceAmount: 0,
+    });
+
+    const onSuccess = vi.fn();
+    render(
+      <CloseCashModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSuccess={onSuccess}
+        session={mockActiveSession}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('S/ 3395.20')).toBeInTheDocument();
+    });
+
+    const countedInput = screen.getByPlaceholderText('3395.20');
+    fireEvent.change(countedInput, { target: { value: '3395.20' } });
+    expect(screen.getByText(/Cuadra Exacto \(S\/ 0\.00\)/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Proceder al Cierre/i }));
+
+    await waitFor(() => {
+      expect(api.closeCashSession).toHaveBeenCalledWith('sess-01', {
+        countedCashAmount: 3395.2,
+        notes: undefined,
+        lastMovementCount: 5,
+      });
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it('N. Req 20: Si el backend reporta nuevos movimientos al intentar cerrar, muestra aviso y NO cierra la caja', async () => {
+    const initialSummary = {
+      ...mockSummary,
+      openingCash: 361.0,
+      cashSales: 67.2,
+      cashDebtPayments: 0,
+      cashLoanPayments: 3000.0,
+      cashIn: 12.0,
+      cashOut: 45.0,
+      cashSaleReversals: 0,
+      expectedCashAmount: 3395.2,
+      movementsCount: 5,
+    };
+    const updatedSummary = {
+      ...initialSummary,
+      cashSales: 87.2,
+      expectedCashAmount: 3415.2,
+      movementsCount: 6,
+    };
+
+    (api.getCashSessionSummary as any)
+      .mockResolvedValueOnce(initialSummary)
+      .mockResolvedValueOnce(updatedSummary);
+
+    render(
+      <CloseCashModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        session={mockActiveSession}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('S/ 3395.20')).toBeInTheDocument();
+    });
+
+    const countedInput = screen.getByPlaceholderText('3395.20');
+    fireEvent.change(countedInput, { target: { value: '3395.20' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Proceder al Cierre/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Se detectaron nuevos movimientos\. Revisa el arqueo nuevamente\./i),
+      ).toBeInTheDocument();
+      expect(screen.getByText('S/ 3415.20')).toBeInTheDocument();
+    });
+
+    expect(api.closeCashSession).not.toHaveBeenCalled();
+  });
+
   // L. Detalle de sesión cerrada
   it('L. SessionDetailModal muestra el acta de cierre completa y solo lectura', async () => {
     (api.getCashSessionById as any).mockResolvedValue({
