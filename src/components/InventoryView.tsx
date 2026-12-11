@@ -290,18 +290,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       {/* Top Location Selector Bar (Section 20) */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         {/* Location Dropdown */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
             <span className="material-symbols-outlined text-[20px]">storefront</span>
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <span className="text-[10px] uppercase font-bold text-slate-400 block leading-tight">
               Ubicación de Consulta
             </span>
             <select
               value={selectedLocationId}
               onChange={(e) => setSelectedLocationId(e.target.value)}
-              className="mt-0.5 bg-slate-50 border border-slate-200 hover:border-indigo-400 text-xs font-bold text-slate-900 rounded-xl px-3 py-1.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer min-w-[220px]"
+              className="mt-0.5 w-full sm:w-auto sm:min-w-[220px] max-w-full bg-slate-50 border border-slate-200 hover:border-indigo-400 text-xs font-bold text-slate-900 rounded-xl px-3 py-1.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
             >
               <option value="all">Todas las ubicaciones (Vista Global)</option>
               <optgroup label="Tiendas y Puntos de Venta">
@@ -327,10 +327,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl self-start md:self-center">
+        <div className="flex flex-wrap sm:flex-nowrap items-center bg-slate-100 p-1 rounded-xl w-full sm:w-auto self-start md:self-center gap-1">
           <button
             onClick={() => setActiveTab('stocks')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`flex-1 sm:flex-none justify-center px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'stocks'
                 ? 'bg-white text-indigo-700 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -341,7 +341,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('movements')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`flex-1 sm:flex-none justify-center px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'movements'
                 ? 'bg-white text-indigo-700 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'

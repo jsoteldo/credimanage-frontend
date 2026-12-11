@@ -28,6 +28,13 @@
     --safe-area-right: env(safe-area-inset-right, 0px);
   }
   
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
   body {
     background-color: #f8fafc;
     color: #0f172a;
@@ -41,6 +48,10 @@
 
 .safe-pb {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-pt {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 /* System-Aligned Custom Datepicker Input Styling */

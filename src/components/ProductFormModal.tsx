@@ -545,7 +545,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           </div>
 
           {/* Modal Actions Footer - Dedicated Fixed Footer Bar */}
-          <div className="px-5 sm:px-6 py-3 bg-slate-50/90 border-t border-slate-100 flex items-center justify-between gap-3 shrink-0">
+          <div className="px-4 sm:px-6 py-3 bg-slate-50/90 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0">
             {/* Left Action: Desactivar / Reactivar Producto */}
             <div className="shrink-0">
               {initialProduct && (
@@ -566,7 +566,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                         }
                       }
                     }}
-                    className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
+                    className="w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
                     title="Desactivar este producto"
                   >
                     <span className="material-symbols-outlined text-[16px]">block</span>
@@ -589,7 +589,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                         }
                       }
                     }}
-                    className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
+                    className="w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
                     title="Reactivar este producto"
                   >
                     <span className="material-symbols-outlined text-[16px]">check_circle</span>
@@ -600,19 +600,19 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             </div>
 
             {/* Right Actions: Cancelar and Guardar/Actualizar */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={loading}
-                className="px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-100 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                className="w-full sm:w-auto min-h-[40px] sm:min-h-0 px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-100 rounded-xl text-xs font-bold transition-all cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-indigo-600/20 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-indigo-600/20 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-[18px]">
                   {loading ? 'hourglass_top' : 'save'}

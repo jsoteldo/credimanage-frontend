@@ -305,6 +305,7 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
                   </span>
                   <input
                     type="number"
+                    inputMode="decimal"
                     step="0.01"
                     min="0.01"
                     value={capital}
@@ -324,6 +325,7 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
                 <div className="relative">
                   <input
                     type="number"
+                    inputMode="decimal"
                     step="0.1"
                     min="0"
                     value={interestRate}
@@ -345,6 +347,7 @@ export const GrantLoanModal: React.FC<GrantLoanModalProps> = ({
                 </label>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min="1"
                   max="120"
                   value={installmentsCount}

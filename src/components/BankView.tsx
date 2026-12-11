@@ -208,7 +208,7 @@ export const BankView: React.FC<BankViewProps> = ({
         {/* Navigation Tabs and Search Bar */}
         <div className="p-5 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           {/* Tabs */}
-          <div className="flex items-center gap-2 p-1 bg-slate-200/60 rounded-xl w-full sm:w-auto">
+          <div className="flex flex-col min-[380px]:flex-row items-stretch min-[380px]:items-center gap-1.5 sm:gap-2 p-1 bg-slate-200/60 rounded-xl w-full sm:w-auto">
             <button
               onClick={() => setActiveTab('active')}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${

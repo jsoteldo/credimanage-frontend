@@ -68,7 +68,7 @@ export const LocationsView: React.FC<LocationsViewProps> = ({
           allowManage ? (
             <button
               onClick={onNewLocation}
-              className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm hover:shadow-md cursor-pointer"
+              className="w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm hover:shadow-md cursor-pointer"
             >
               <span className="material-symbols-outlined text-[20px]">store</span>
               <span>Nueva Ubicación</span>
@@ -108,9 +108,78 @@ export const LocationsView: React.FC<LocationsViewProps> = ({
         </div>
       </div>
 
-      {/* Table */}
+      {/* Table / Mobile Cards */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <table className="w-full text-left border-collapse">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-slate-100" data-testid="locations-mobile-cards">
+          {filtered.length === 0 ? (
+            <div className="py-10 px-4 text-center text-slate-400 text-xs">
+              No hay ubicaciones registradas.
+            </div>
+          ) : (
+            filtered.map((loc) => (
+              <div
+                key={loc.id}
+                onClick={() => allowManage && onEditLocation(loc)}
+                className={`p-4 space-y-2.5 transition-colors select-none ${
+                  allowManage ? 'cursor-pointer active:bg-slate-50' : ''
+                } ${!loc.active ? 'opacity-60 bg-slate-50/30' : ''}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    {loc.code && (
+                      <span className="font-mono text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                        {loc.code}
+                      </span>
+                    )}
+                    <h4 className="font-bold text-sm text-slate-900 mt-1 break-words">{loc.name}</h4>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {loc.type === 'STORE' ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">
+                        <span className="material-symbols-outlined text-[12px]">storefront</span>
+                        <span>Tienda</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800">
+                        <span className="material-symbols-outlined text-[12px]">warehouse</span>
+                        <span>Almacén</span>
+                      </span>
+                    )}
+                    <span
+                      className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        loc.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                      }`}
+                    >
+                      {loc.active ? 'Activo' : 'Inactivo'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                  <span className="break-words min-w-0">
+                    {loc.address || <span className="text-slate-300">Sin dirección especificada</span>}
+                  </span>
+                  {loc.type === 'STORE' && (
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenRegisters(loc, e)}
+                      className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/60 transition-colors shadow-2xs cursor-pointer shrink-0"
+                      title="Gestionar cajas"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">point_of_sale</span>
+                      <span>Cajas</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               <th className="py-3.5 px-4">Código</th>
@@ -184,6 +253,7 @@ export const LocationsView: React.FC<LocationsViewProps> = ({
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

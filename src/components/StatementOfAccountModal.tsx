@@ -139,26 +139,26 @@ export const StatementOfAccountModal: React.FC<StatementOfAccountModalProps> = (
 
   return (
     <>
-      <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-        <div className="w-full max-w-5xl bg-white rounded-3xl border border-slate-200/80 shadow-2xl my-4 max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-2.5 sm:p-4 overflow-y-auto">
+        <div className="w-full max-w-5xl bg-white rounded-3xl border border-slate-200/80 shadow-2xl my-2 sm:my-4 max-h-[93vh] sm:max-h-[92vh] flex flex-col overflow-hidden">
           {/* Modal Header */}
-          <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/60 flex justify-between items-center shrink-0">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
+          <div className="px-4 sm:px-6 py-3.5 sm:py-5 border-b border-slate-100 bg-slate-50/60 flex justify-between items-start sm:items-center gap-2 shrink-0">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
                   Estado de Cuenta
                 </h2>
-                <span className="font-mono text-xs bg-slate-200/80 px-2 py-0.5 rounded-md text-slate-700 font-bold">
+                <span className="font-mono text-xs bg-slate-200/80 px-2 py-0.5 rounded-md text-slate-700 font-bold shrink-0">
                   {currentClient.clientNumber}
                 </span>
               </div>
-              <p className="text-xs font-medium text-slate-500 mt-0.5">
+              <p className="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5 leading-snug">
                 Historial integral de compras, créditos con intereses y abonos realizados.
               </p>
             </div>
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 cursor-pointer p-1.5 rounded-xl hover:bg-slate-100 transition-colors"
+              className="min-w-[36px] min-h-[36px] text-slate-400 hover:text-slate-600 cursor-pointer p-1.5 rounded-xl hover:bg-slate-100 transition-colors flex items-center justify-center shrink-0"
               title="Cerrar modal"
               aria-label="Cerrar modal"
             >
@@ -167,24 +167,24 @@ export const StatementOfAccountModal: React.FC<StatementOfAccountModalProps> = (
           </div>
 
           {/* Client KPI & Actions Banner */}
-          <div className="p-6 bg-slate-50/50 border-b border-slate-100 shrink-0">
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          <div className="p-3.5 sm:p-6 bg-slate-50/50 border-b border-slate-100 shrink-0">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 mb-3 sm:mb-4">
               {/* Client Info */}
-              <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">
+              <div className="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/80 shadow-2xs min-w-0">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5 truncate">
                   NOMBRE DEL CLIENTE
                 </p>
-                <p className="text-sm font-bold text-slate-900 truncate">{currentClient.name}</p>
-                <p className="text-[11px] text-slate-500 font-medium">{currentClient.phone || 'Sin teléfono'}</p>
+                <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">{currentClient.name}</p>
+                <p className="text-[11px] text-slate-500 font-medium truncate">{currentClient.phone || 'Sin teléfono'}</p>
               </div>
 
               {/* Current Daily Debt */}
-              <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">
+              <div className="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/80 shadow-2xs min-w-0">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5 truncate">
                   DEUDA CORRIENTE (TIENDA)
                 </p>
                 <p
-                  className={`font-mono font-extrabold text-base ${
+                  className={`font-mono font-extrabold text-xs sm:text-base ${
                     (currentClient.dailyDebtBalance ?? 0) > 0
                       ? 'text-rose-600'
                       : (currentClient.dailyDebtBalance ?? 0) < 0
@@ -196,35 +196,35 @@ export const StatementOfAccountModal: React.FC<StatementOfAccountModalProps> = (
                     ? `-S/ ${Math.abs(currentClient.dailyDebtBalance).toFixed(2)} (A favor)`
                     : formatCurrency(currentClient.dailyDebtBalance ?? 0)}
                 </p>
-                <span className="text-[10px] text-slate-400 block mt-0.5">
+                <span className="text-[10px] text-slate-400 block mt-0.5 truncate">
                   Consumos directos en cuenta
                 </span>
               </div>
 
               {/* Bank Debt Aggregate */}
-              <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">
+              <div className="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/80 shadow-2xs min-w-0">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5 truncate">
                   DEUDA BANCARIA (PRÉSTAMOS)
                 </p>
                 <p
-                  className={`font-mono font-extrabold text-base ${
+                  className={`font-mono font-extrabold text-xs sm:text-base whitespace-nowrap ${
                     (currentClient.bankDebtBalance ?? 0) > 0 ? 'text-indigo-600' : 'text-slate-700'
                   }`}
                 >
                   {formatCurrency(currentClient.bankDebtBalance ?? 0)}
                 </p>
-                <span className="text-[10px] text-slate-400 block mt-0.5">
+                <span className="text-[10px] text-slate-400 block mt-0.5 truncate">
                   {activeLoans.length} {activeLoans.length === 1 ? 'préstamo activo' : 'préstamos activos'}
                 </span>
               </div>
 
               {/* Total Consolidated Balance */}
-              <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">
+              <div className="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/80 shadow-2xs min-w-0">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5 truncate">
                   SALDO TOTAL CONSOLIDADO
                 </p>
                 <p
-                  className={`font-mono font-extrabold text-base ${
+                  className={`font-mono font-extrabold text-xs sm:text-base ${
                     currentClient.currentBalance > 0
                       ? 'text-rose-600'
                       : currentClient.currentBalance < 0
@@ -236,7 +236,7 @@ export const StatementOfAccountModal: React.FC<StatementOfAccountModalProps> = (
                     ? `-S/ ${Math.abs(currentClient.currentBalance).toFixed(2)} (A favor)`
                     : formatCurrency(currentClient.currentBalance)}
                 </p>
-                <span className="text-[10px] text-slate-400 block mt-0.5">
+                <span className="text-[10px] text-slate-400 block mt-0.5 truncate">
                   Disp: {typeof availableCredit === 'number' ? formatCurrency(availableCredit) : availableCredit}
                 </span>
               </div>
@@ -244,10 +244,10 @@ export const StatementOfAccountModal: React.FC<StatementOfAccountModalProps> = (
 
             {/* Quick Action Buttons */}
             <div className="flex flex-wrap gap-2 justify-between items-center">
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 w-full sm:w-auto">
                 <button
                   onClick={() => onOpenPaymentModal(currentClient, false, { mode: 'dailyDebt' })}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                  className="flex-1 sm:flex-none min-h-[38px] sm:min-h-0 justify-center bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 sm:px-4 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                 >
                   <span className="material-symbols-outlined text-[18px]">payments</span>
                   Abonar Deuda Corriente
@@ -256,7 +256,7 @@ export const StatementOfAccountModal: React.FC<StatementOfAccountModalProps> = (
                 {onOpenAddDebtModal && (
                   <button
                     onClick={() => onOpenAddDebtModal(currentClient)}
-                    className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                    className="flex-1 sm:flex-none min-h-[38px] sm:min-h-0 justify-center bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3.5 sm:px-4 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                   >
                     <span className="material-symbols-outlined text-[18px]">post_add</span>
                     Añadir Deuda / Crédito
@@ -266,7 +266,7 @@ export const StatementOfAccountModal: React.FC<StatementOfAccountModalProps> = (
 
               <button
                 onClick={() => setShowAddPurchaseModal(true)}
-                className="bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-200"
+                className="w-full sm:w-auto min-h-[38px] sm:min-h-0 justify-center bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-200"
               >
                 <span className="material-symbols-outlined text-[18px]">add_shopping_cart</span>
                 Nueva Compra a Crédito
@@ -275,7 +275,7 @@ export const StatementOfAccountModal: React.FC<StatementOfAccountModalProps> = (
           </div>
 
           {/* Tab Navigation */}
-          <div className="px-6 bg-white border-b border-slate-100 flex gap-4 overflow-x-auto shrink-0">
+          <div className="px-4 sm:px-6 bg-white border-b border-slate-100 flex gap-4 overflow-x-auto custom-scrollbar shrink-0">
             <button
               onClick={() => setActiveTab('purchases')}
               className={`py-3 text-xs font-bold flex items-center gap-1.5 border-b-2 cursor-pointer transition-colors whitespace-nowrap ${
@@ -314,7 +314,7 @@ export const StatementOfAccountModal: React.FC<StatementOfAccountModalProps> = (
           </div>
 
           {/* Tab Content */}
-          <div className="flex-1 overflow-y-auto p-6">
+          <div className="flex-1 overflow-y-auto p-3.5 sm:p-6">
             {loading ? (
               <div className="p-12 text-center text-slate-400">
                 <span className="material-symbols-outlined animate-spin text-[32px] text-indigo-600">sync</span>

@@ -276,15 +276,15 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
 
   const modalContent = (
     <>
-      <div className={`fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center ${zIndexClass || 'z-50'} p-4 overflow-y-auto`}>
-        <div className={`w-full ${isBankContext ? 'max-w-xl' : 'max-w-2xl'} bg-white rounded-3xl border border-slate-200/80 shadow-2xl my-4 max-h-[92vh] flex flex-col overflow-hidden`}>
+      <div className={`fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center ${zIndexClass || 'z-50'} p-2.5 sm:p-4 overflow-y-auto`}>
+        <div className={`w-full ${isBankContext ? 'max-w-xl' : 'max-w-2xl'} bg-white rounded-3xl border border-slate-200/80 shadow-2xl my-2 sm:my-4 max-h-[93vh] sm:max-h-[92vh] flex flex-col overflow-hidden`}>
           {/* Modal Header */}
-          <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/60 flex justify-between items-center shrink-0">
-            <div>
-              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
+          <div className="px-4 sm:px-6 py-3.5 sm:py-5 border-b border-slate-100 bg-slate-50/60 flex justify-between items-start sm:items-center gap-2 shrink-0">
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
                 {initialClient ? 'Editar Cliente' : 'Nuevo Cliente'}
               </h2>
-              <p className="text-xs font-medium text-slate-500 mt-0.5">
+              <p className="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5 leading-snug">
                 {initialClient
                   ? 'Modifique los datos de contacto, límite y periodos de cobro del cliente.'
                   : isBankContext
@@ -294,7 +294,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
             </div>
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 cursor-pointer p-1.5 rounded-xl hover:bg-slate-100 transition-colors"
+              className="min-w-[36px] min-h-[36px] text-slate-400 hover:text-slate-600 cursor-pointer p-1.5 rounded-xl hover:bg-slate-100 transition-colors flex items-center justify-center shrink-0"
               title="Cerrar modal"
               aria-label="Cerrar modal"
             >
@@ -304,14 +304,14 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
 
           {/* Error alert */}
           {error && (
-            <div className="mx-6 mt-4 p-3 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-medium flex items-center gap-2 shrink-0">
+            <div className="mx-4 sm:mx-6 mt-3 sm:mt-4 p-3 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-medium flex items-center gap-2 shrink-0">
               <span className="material-symbols-outlined text-[18px]">error</span>
               <span>{error}</span>
             </div>
           )}
 
           {/* Form Content */}
-          <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1 custom-scrollbar">
+          <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto flex-1 custom-scrollbar">
             {/* General Info */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Full Name */}
@@ -396,6 +396,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                     <input
                       id="credit-limit"
                       type="number"
+                      inputMode="decimal"
                       step="0.01"
                       min="0"
                       value={creditLimit}
@@ -712,7 +713,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
             )}
 
             {/* Modal Actions */}
-            <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div className="pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0">
               {/* Left Action: Desactivar / Reactivar Cliente (Req 2.3) */}
               <div>
                 {initialClient && (
@@ -725,7 +726,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                           onClose();
                         }
                       }}
-                      className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                      className="w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
                       title="Desactivar este cliente conservando su historial"
                     >
                       <span className="material-symbols-outlined text-[18px]">block</span>
@@ -740,7 +741,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                           onClose();
                         }
                       }}
-                      className="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                      className="w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
                       title="Reactivar cliente para operaciones"
                     >
                       <span className="material-symbols-outlined text-[18px]">check_circle</span>
@@ -751,13 +752,13 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
               </div>
 
               {/* Right Actions: Agregar Deuda, Cancelar and Guardar Cliente */}
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 flex-wrap">
                 {initialClient && (
                   <button
                     type="button"
                     onClick={handleAddDebtClick}
                     disabled={loading || initialClient.status === 'Desactivado'}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs ${
+                    className={`w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs ${
                       initialClient.status === 'Desactivado'
                         ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
                         : 'bg-white hover:bg-indigo-50/70 text-indigo-700 border border-indigo-200 cursor-pointer'
@@ -776,14 +777,14 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   type="button"
                   onClick={onClose}
                   disabled={loading}
-                  className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="w-full sm:w-auto min-h-[40px] sm:min-h-0 px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[18px]">save</span>
                   {loading ? 'Guardando...' : 'Guardar Cliente'}

@@ -899,7 +899,7 @@ export default function App() {
   }
 
   return (
-    <div className="bg-background text-on-background min-h-screen flex font-body-md">
+    <div className="bg-background text-on-background min-h-screen w-full max-w-full overflow-x-clip flex font-body-md">
       {/* Desktop SideNavBar */}
       <Sidebar
         currentView={currentView}
@@ -950,6 +950,7 @@ export default function App() {
           }}
           onFilterClientsWithDebt={() => {
             setStatusFilter('con_deuda');
+            navigate('/clients');
             setCurrentView('clients');
           }}
           onViewPaymentsHistory={() => setShowPaymentsHistoryModal(true)}
@@ -957,18 +958,26 @@ export default function App() {
           todayPaymentsTotal={metrics.todayPaymentsTotal}
           clientsAtLimitCount={metrics.clientsAtLimitCount}
           clientsAtLimitNames={metrics.clientsAtLimitNames}
+          pendingTransfersCount={pendingTransfers.length}
+          pendingTransfersList={pendingTransfers}
+          myLatestTransferNotification={myLatestTransferNotification}
+          onRefreshNotifications={loadTransferNotifications}
+          onNavigateToPendingTransfers={() => {
+            navigate('/cash');
+            setCurrentView('cash');
+          }}
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
         />
 
         {/* Main View Router */}
-        <main className="flex-1 p-margin-mobile md:p-margin-desktop max-w-[1440px] mx-auto w-full">
+        <main className="flex-1 p-margin-mobile md:p-margin-desktop max-w-[1440px] mx-auto w-full min-w-0">
           {/* VIEW 1: Dashboard */}
           {currentView === 'dashboard' && (
             <>
               {/* Page Title Header */}
-              <div className="mb-lg flex flex-col md:flex-row justify-between items-start md:items-end gap-md">
+              <div className="mb-5 sm:mb-6 flex flex-col md:flex-row justify-between items-start md:items-end gap-3">
                 <div>
-                  <h2 className="font-display-lg text-display-lg text-on-surface mb-xs">
+                  <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-on-surface mb-1 tracking-tight">
                     Gestión de Clientes
                   </h2>
                   <p className="font-body-md text-body-md text-secondary">
@@ -982,6 +991,7 @@ export default function App() {
                 metrics={metrics}
                 onFilterClick={(filterKey) => {
                   setStatusFilter(filterKey);
+                  navigate('/clients');
                   setCurrentView('clients');
                 }}
                 onViewPaymentsHistory={() => setShowPaymentsHistoryModal(true)}
@@ -1176,50 +1186,73 @@ export default function App() {
       </div>
 
       {/* Mobile Bottom Bar Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center py-2 z-40 shadow-lg pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
+      <nav
+        aria-label="Navegación inferior móvil"
+        className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-stretch pt-1.5 z-40 shadow-lg pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))]"
+      >
         <button
-          onClick={() => setCurrentView('dashboard')}
-          className={`flex flex-col items-center p-1 cursor-pointer ${currentView === 'dashboard' ? 'text-indigo-600 font-bold' : 'text-slate-500'
-            }`}
+          onClick={() => {
+            navigate('/dashboard');
+            setCurrentView('dashboard');
+          }}
+          className={`flex-1 min-h-[48px] flex flex-col items-center justify-center px-1 cursor-pointer transition-colors ${
+            currentView === 'dashboard' ? 'text-indigo-600 font-bold' : 'text-slate-500'
+          }`}
         >
           <span className="material-symbols-outlined text-[20px]">dashboard</span>
-          <span className="text-[10px] font-semibold mt-0.5">Inicio</span>
+          <span className="text-[10px] font-semibold mt-0.5 truncate max-w-full">Inicio</span>
         </button>
 
         <button
-          onClick={() => setCurrentView('clients')}
-          className={`flex flex-col items-center p-1 cursor-pointer ${currentView === 'clients' ? 'text-indigo-600 font-bold' : 'text-slate-500'
-            }`}
+          onClick={() => {
+            navigate('/clients');
+            setCurrentView('clients');
+          }}
+          className={`flex-1 min-h-[48px] flex flex-col items-center justify-center px-1 cursor-pointer transition-colors ${
+            currentView === 'clients' ? 'text-indigo-600 font-bold' : 'text-slate-500'
+          }`}
         >
           <span className="material-symbols-outlined text-[20px]">group</span>
-          <span className="text-[10px] font-semibold mt-0.5">Clientes</span>
+          <span className="text-[10px] font-semibold mt-0.5 truncate max-w-full">Clientes</span>
         </button>
 
         <button
-          onClick={() => setCurrentView('debt')}
-          className={`flex flex-col items-center p-1 cursor-pointer ${currentView === 'debt' ? 'text-indigo-600 font-bold' : 'text-slate-500'
-            }`}
+          onClick={() => {
+            navigate('/debt');
+            setCurrentView('debt');
+          }}
+          className={`flex-1 min-h-[48px] flex flex-col items-center justify-center px-1 cursor-pointer transition-colors ${
+            currentView === 'debt' ? 'text-indigo-600 font-bold' : 'text-slate-500'
+          }`}
         >
           <span className="material-symbols-outlined text-[20px]">shopping_bag</span>
-          <span className="text-[10px] font-semibold mt-0.5">Deuda</span>
+          <span className="text-[10px] font-semibold mt-0.5 truncate max-w-full">Deuda</span>
         </button>
 
         <button
-          onClick={() => setCurrentView('bank')}
-          className={`flex flex-col items-center p-1 cursor-pointer ${currentView === 'bank' ? 'text-indigo-600 font-bold' : 'text-slate-500'
-            }`}
+          onClick={() => {
+            navigate('/bank');
+            setCurrentView('bank');
+          }}
+          className={`flex-1 min-h-[48px] flex flex-col items-center justify-center px-1 cursor-pointer transition-colors ${
+            currentView === 'bank' ? 'text-indigo-600 font-bold' : 'text-slate-500'
+          }`}
         >
           <span className="material-symbols-outlined text-[20px]">account_balance</span>
-          <span className="text-[10px] font-semibold mt-0.5">Banco</span>
+          <span className="text-[10px] font-semibold mt-0.5 truncate max-w-full">Banco</span>
         </button>
 
         <button
-          onClick={() => setCurrentView('reports')}
-          className={`flex flex-col items-center p-1 cursor-pointer ${currentView === 'reports' ? 'text-indigo-600 font-bold' : 'text-slate-500'
-            }`}
+          onClick={() => {
+            navigate('/reports');
+            setCurrentView('reports');
+          }}
+          className={`flex-1 min-h-[48px] flex flex-col items-center justify-center px-1 cursor-pointer transition-colors ${
+            currentView === 'reports' ? 'text-indigo-600 font-bold' : 'text-slate-500'
+          }`}
         >
           <span className="material-symbols-outlined text-[20px]">analytics</span>
-          <span className="text-[10px] font-semibold mt-0.5">Reportes</span>
+          <span className="text-[10px] font-semibold mt-0.5 truncate max-w-full">Reportes</span>
         </button>
       </nav>
 
@@ -1299,11 +1332,11 @@ export default function App() {
 
       {/* Business Rules Alert Modal */}
       {alertData && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6">
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center gap-3 mb-3">
               <span
-                className={`material-symbols-outlined text-[28px] ${alertData.type === 'error'
+                className={`material-symbols-outlined text-[28px] shrink-0 ${alertData.type === 'error'
                   ? 'text-rose-600'
                   : alertData.type === 'warning'
                     ? 'text-amber-600'
@@ -1320,12 +1353,12 @@ export default function App() {
                       ? 'check_circle'
                       : 'info'}
               </span>
-              <h3 className="text-lg font-extrabold text-slate-900">{alertData.title}</h3>
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">{alertData.title}</h3>
             </div>
 
-            <p className="text-xs font-medium text-slate-600 mb-5 leading-relaxed">{alertData.message}</p>
+            <p className="text-xs font-medium text-slate-600 mb-5 leading-relaxed break-words">{alertData.message}</p>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-3 border-t border-slate-100">
               {alertData.suggestDeactivate && alertData.clientToDeactivate && (
                 <button
                   onClick={async () => {
@@ -1333,14 +1366,14 @@ export default function App() {
                     setAlertData(null);
                     await handleDeactivateClient(client);
                   }}
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+                  className="w-full sm:w-auto min-h-[40px] sm:min-h-0 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
                 >
                   Desactivar Cliente
                 </button>
               )}
               <button
                 onClick={() => setAlertData(null)}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+                className="w-full sm:w-auto min-h-[40px] sm:min-h-0 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
               >
                 Entendido
               </button>
@@ -1440,16 +1473,16 @@ export default function App() {
 
       {/* Settings Modal */}
       {showSettingsModal && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6">
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-indigo-600 text-[22px]">settings</span>
-                <h3 className="text-lg font-extrabold text-slate-900">Configuración POS</h3>
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-900">Configuración POS</h3>
               </div>
               <button
                 onClick={() => setShowSettingsModal(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer p-1 rounded-lg hover:bg-slate-100 transition-colors"
+                className="min-w-[36px] min-h-[36px] text-slate-400 hover:text-slate-600 cursor-pointer p-1 rounded-lg hover:bg-slate-100 transition-colors flex items-center justify-center"
               >
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
@@ -1498,15 +1531,15 @@ export default function App() {
                 <label className="block text-xs font-bold text-slate-700">Cuenta activa</label>
                 {currentUser ? (
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5 text-slate-800">
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-1">
                       <span className="text-slate-400 font-medium">Nombre:</span>
-                      <span className="font-bold text-slate-900">{currentUser.name}</span>
+                      <span className="font-bold text-slate-900 break-words">{currentUser.name}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-1">
                       <span className="text-slate-400 font-medium">Correo electrónico:</span>
-                      <span className="font-mono font-semibold text-slate-900">{currentUser.email}</span>
+                      <span className="font-mono font-semibold text-slate-900 break-all">{currentUser.email}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-1">
                       <span className="text-slate-400 font-medium">Rol:</span>
                       <span className="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">
                         {currentUser.role}
@@ -1525,7 +1558,7 @@ export default function App() {
                     handleLogout();
                     setShowLoginModal(true);
                   }}
-                  className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer text-center mt-2"
+                  className="w-full min-h-[40px] py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer text-center mt-2"
                 >
                   Cambiar Cuenta
                 </button>
@@ -1535,7 +1568,7 @@ export default function App() {
             <div className="mt-6 pt-4 border-t border-slate-100 flex justify-end">
               <button
                 onClick={() => setShowSettingsModal(false)}
-                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+                className="w-full sm:w-auto min-h-[40px] sm:min-h-0 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
               >
                 Guardar y Cerrar
               </button>

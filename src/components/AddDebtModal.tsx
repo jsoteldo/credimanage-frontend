@@ -239,6 +239,7 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
                   </span>
                   <input
                     type="number"
+                    inputMode="decimal"
                     step="0.01"
                     min="0.01"
                     value={unitPrice}
@@ -256,6 +257,7 @@ export const AddDebtModal: React.FC<AddDebtModalProps> = ({
                 </label>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min="1"
                   value={quantity}
                   onChange={(e) => setQuantity(parseInt(e.target.value, 10) || 1)}

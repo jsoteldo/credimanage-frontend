@@ -625,8 +625,8 @@ describe('Entrega 1: Products & Inventory Base Domain (Frontend Tests)', () => {
       );
 
       expect(screen.getByText('Directorio de Proveedores')).toBeDefined();
-      expect(screen.getByText('Distribuidora Lima S.A.C.')).toBeDefined();
-      expect(screen.getByText('20123456789')).toBeDefined();
+      expect(screen.getAllByText('Distribuidora Lima S.A.C.').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/20123456789/).length).toBeGreaterThanOrEqual(1);
     });
 
     it('clicking on a supplier row triggers onEditSupplier', async () => {
@@ -687,10 +687,10 @@ describe('Entrega 1: Products & Inventory Base Domain (Frontend Tests)', () => {
       );
 
       expect(screen.getByText('Tiendas y Almacenes')).toBeDefined();
-      expect(screen.getByText('Tienda Principal')).toBeDefined();
-      expect(screen.getByText('Almacén Central')).toBeDefined();
-      expect(screen.getByText('TIENDA-01')).toBeDefined();
-      expect(screen.getByText('ALMACEN-01')).toBeDefined();
+      expect(screen.getAllByText('Tienda Principal').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('Almacén Central').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('TIENDA-01').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('ALMACEN-01').length).toBeGreaterThanOrEqual(1);
     });
 
     it('clicking on a location row triggers onEditLocation', async () => {

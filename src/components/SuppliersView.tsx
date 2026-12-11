@@ -48,7 +48,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
             {allowManage && (
               <button
                 onClick={onNewSupplier}
-                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm hover:shadow-md cursor-pointer"
+                className="w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm hover:shadow-md cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[20px]">local_shipping</span>
                 <span>Nuevo Proveedor</span>
@@ -82,9 +82,56 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
         </div>
       </div>
 
-      {/* Table */}
+      {/* Table / Mobile Cards */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <table className="w-full text-left border-collapse">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-slate-100" data-testid="suppliers-mobile-cards">
+          {filtered.length === 0 ? (
+            <div className="py-10 px-4 text-center text-slate-400 text-xs">
+              No hay proveedores registrados.
+            </div>
+          ) : (
+            filtered.map((supp) => (
+              <div
+                key={supp.id}
+                onClick={() => onEditSupplier(supp)}
+                className={`p-4 space-y-2 hover:bg-slate-50/80 active:bg-slate-50 transition-colors cursor-pointer select-none ${
+                  !supp.active ? 'opacity-60 bg-slate-50/30' : ''
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-sm text-slate-900 break-words">{supp.name}</h4>
+                    {supp.taxId && (
+                      <p className="font-mono text-[11px] text-slate-500 mt-0.5">RUC: {supp.taxId}</p>
+                    )}
+                  </div>
+                  <span
+                    className={`shrink-0 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      supp.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                    }`}
+                  >
+                    {supp.active ? 'Activo' : 'Inactivo'}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                  {supp.contactName && <span className="font-semibold text-slate-800">{supp.contactName}</span>}
+                  {supp.phone && <span className="font-mono text-slate-500">{supp.phone}</span>}
+                  {supp.email && <span className="text-slate-500 break-all">{supp.email}</span>}
+                </div>
+
+                {supp.address && (
+                  <p className="text-[11px] text-slate-400 break-words">{supp.address}</p>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               <th className="py-3.5 px-4">Proveedor / Razón Social</th>
@@ -141,6 +188,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

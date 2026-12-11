@@ -553,14 +553,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
           {/* Payment Methods Section */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
                 Métodos de Pago Asignados
               </label>
               <button
                 type="button"
                 onClick={handleAddPaymentRow}
-                className="text-indigo-600 hover:text-indigo-800 font-semibold text-xs flex items-center gap-1 cursor-pointer"
+                className="min-h-[34px] sm:min-h-0 text-indigo-600 hover:text-indigo-800 font-semibold text-xs flex items-center gap-1 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">add_circle</span>
                 Agregar otro medio (Pago mixto)
@@ -573,15 +573,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   key={idx}
                   className="p-3 bg-slate-50/80 border border-slate-200 rounded-xl space-y-2"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                     {/* Method Dropdown */}
-                    <div className="w-40 sm:w-44 shrink-0">
+                    <div className="w-full sm:w-44 shrink-0">
                       <select
                         value={row.method}
                         onChange={(e) =>
                           handleMethodChange(idx, e.target.value as SalePaymentMethod)
                         }
-                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                        className="w-full min-h-[38px] sm:min-h-0 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                       >
                         <option value="CASH">💵 Efectivo</option>
                         <option value="YAPE">🟣 Yape</option>
@@ -593,19 +593,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     </div>
 
                     {/* Amount Input */}
-                    <div className="flex-1 relative">
+                    <div className="flex-1 min-w-[110px] relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">
                         S/
                       </span>
                       <input
                         type="number"
+                        inputMode="decimal"
                         step="0.01"
                         min="0"
                         value={row.amount}
                         onChange={(e) => handleAmountChange(idx, e.target.value)}
                         placeholder="0.00"
                         aria-label={`Monto de pago ${idx + 1}`}
-                        className="w-full pl-8 pr-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                        className="w-full min-h-[38px] sm:min-h-0 pl-8 pr-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
                       />
                     </div>
 
@@ -614,7 +615,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       type="button"
                       onClick={() => handleFillRemaining(idx)}
                       title="Ajustar monto al saldo restante"
-                      className="px-2 py-1.5 bg-slate-200/80 hover:bg-slate-300 text-slate-700 text-[10px] font-bold rounded-lg cursor-pointer transition-colors"
+                      className="min-h-[38px] sm:min-h-0 px-2.5 py-1.5 bg-slate-200/80 hover:bg-slate-300 text-slate-700 text-[10px] font-bold rounded-lg cursor-pointer transition-colors shrink-0"
                     >
                       Ajustar
                     </button>
@@ -624,7 +625,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleRemovePaymentRow(idx)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
+                        className="min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer flex items-center justify-center shrink-0"
                         title="Eliminar este pago"
                       >
                         <span className="material-symbols-outlined text-[18px]">delete</span>
@@ -801,12 +802,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         </form>
 
         {/* Footer Actions */}
-        <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-medium rounded-xl hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer"
+            className="min-h-[42px] sm:min-h-0 px-4 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-medium rounded-xl hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer"
           >
             Cancelar
           </button>
@@ -815,7 +816,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting || !isPaymentValid}
-            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md shadow-indigo-600/20 flex items-center gap-2 disabled:opacity-50 transition-all cursor-pointer"
+            className="min-h-[42px] sm:min-h-0 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 disabled:opacity-50 transition-all cursor-pointer"
           >
             {isSubmitting ? (
               <>

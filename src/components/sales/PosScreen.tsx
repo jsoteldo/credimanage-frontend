@@ -630,7 +630,7 @@ export const PosScreen: React.FC<PosScreenProps> = ({
                   if (searchQuery.trim()) setIsSearchDropdownOpen(true);
                 }}
                 placeholder="Código de barras, SKU o nombre del producto... [Enter para agregar]"
-                className="w-full pl-10 pr-24 py-3 bg-white border-2 border-indigo-200 focus:border-indigo-600 rounded-2xl text-xs sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-hidden shadow-xs transition-all"
+                className="w-full pl-10 pr-10 sm:pr-24 py-3 bg-white border-2 border-indigo-200 focus:border-indigo-600 rounded-2xl text-xs sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-hidden shadow-xs transition-all"
               />
               <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                 <span className="hidden sm:inline-block px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-[10px] font-mono text-slate-500">
@@ -670,24 +670,24 @@ export const PosScreen: React.FC<PosScreenProps> = ({
                       }}
                       onClick={() => addProductToCart(p)}
                       onMouseEnter={() => setHighlightedIndex(idx)}
-                      className={`p-3 flex items-center justify-between text-xs cursor-pointer transition-colors ${isHighlighted ? 'bg-indigo-50/80 text-indigo-950' : 'hover:bg-slate-50'
+                      className={`p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs cursor-pointer transition-colors ${isHighlighted ? 'bg-indigo-50/80 text-indigo-950' : 'hover:bg-slate-50'
                         }`}
                     >
-                      <div className="min-w-0 pr-3">
-                        <div className="font-bold text-slate-900 truncate flex items-center gap-2">
+                      <div className="min-w-0 pr-2 flex-1">
+                        <div className="font-bold text-slate-900 break-words sm:truncate flex items-center gap-2">
                           <span>{p.name}</span>
                           {p.saleType === 'KIT' && (
-                            <span className="px-1.5 py-0.2 text-[10px] bg-purple-100 text-purple-700 font-semibold rounded">
+                            <span className="px-1.5 py-0.2 text-[10px] bg-purple-100 text-purple-700 font-semibold rounded shrink-0">
                               Kit
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                        <div className="text-[11px] text-slate-500 font-mono mt-0.5 break-all">
                           SKU: {p.sku} {p.barcode ? `• Barcode: ${p.barcode}` : ''}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 shrink-0 text-right">
+                      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 text-right">
                         {/* Stock Badge */}
                         <div>
                           {p.saleType === 'KIT' ? (

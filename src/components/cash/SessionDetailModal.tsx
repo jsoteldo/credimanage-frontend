@@ -338,12 +338,67 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
                 )}
               </div>
 
-              {/* Movements Table */}
+              {/* Movements Table / Mobile Cards */}
               <div>
                 <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">
                   Movimientos Registrados ({movements.length})
                 </h4>
-                <div className="overflow-x-auto rounded-2xl border border-slate-200/80 shadow-2xs">
+
+                {/* Mobile Movement Cards */}
+                <div className="md:hidden divide-y divide-slate-100 rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden bg-white">
+                  {movements.length === 0 ? (
+                    <div className="py-6 px-4 text-center text-slate-400 text-xs">
+                      No hay movimientos en este turno.
+                    </div>
+                  ) : (
+                    movements.map((m) => {
+                      const numAmount = Number(m.amount || 0);
+                      const isNegative =
+                        numAmount < 0 ||
+                        m.type === 'CASH_OUT' ||
+                        m.type === 'SALE_REVERSAL';
+                      const displayAmount = Math.abs(numAmount);
+                      let timeLabel = '-';
+                      try {
+                        timeLabel = new Date(m.createdAt).toLocaleTimeString('es-PE', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        });
+                      } catch {
+                        timeLabel = '-';
+                      }
+                      return (
+                        <div key={m.id} className="p-3.5 space-y-1.5 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                              <span className="font-bold text-slate-800">{m.type}</span>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
+                                {m.paymentMethod}
+                              </span>
+                            </div>
+                            <span
+                              className={`font-mono font-black whitespace-nowrap shrink-0 ${
+                                isNegative ? 'text-rose-600' : 'text-emerald-600'
+                              }`}
+                            >
+                              {isNegative ? '-' : '+'}S/ {displayAmount.toFixed(2)}
+                            </span>
+                          </div>
+                          <p className="text-slate-600 font-medium break-words">
+                            {m.description || m.notes || '-'}
+                          </p>
+                          <div className="flex items-center justify-between text-[11px] text-slate-400">
+                            <span>{m.createdByUser?.name || 'Usuario'}</span>
+                            <span className="font-mono">{timeLabel}</span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200/80 shadow-2xs">
                   <table className="w-full text-xs text-left">
                     <thead className="bg-slate-50/75 text-slate-500 font-bold border-b border-slate-100 text-[11px] uppercase tracking-wider">
                       <tr>

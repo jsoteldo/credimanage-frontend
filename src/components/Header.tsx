@@ -80,14 +80,14 @@ export const Header: React.FC<HeaderProps> = ({
     const maxNamesToShow = 2;
     const showingNames = clientsAtLimitNames.slice(0, maxNamesToShow);
     const extraCount = clientsAtLimitCount - showingNames.length;
-    
+
     let namesStr = '';
     if (showingNames.length === 1) {
       namesStr = showingNames[0];
     } else if (showingNames.length === 2) {
       namesStr = `${showingNames[0]} y ${showingNames[1]}`;
     }
-    
+
     if (extraCount > 0) {
       return `${namesStr} y ${extraCount} más requieren revisión de saldo.`;
     } else {
@@ -97,13 +97,13 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="flex justify-between items-center px-4 md:px-8 py-3 w-full sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 h-16 shadow-2xs">
-        <div className="flex items-center gap-3">
+      <header className="flex justify-between items-center px-3 sm:px-4 md:px-8 py-3 w-full sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 h-16 shadow-2xs gap-2">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {/* Mobile Drawer Trigger (Hamburger) */}
           {onOpenMobileSidebar && (
             <button
               onClick={onOpenMobileSidebar}
-              className="md:hidden p-1.5 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+              className="md:hidden min-w-[40px] min-h-[40px] p-1.5 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer flex items-center justify-center shrink-0"
               title="Abrir menú lateral"
               aria-label="Abrir menú lateral"
             >
@@ -111,7 +111,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          <div className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+          <div className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 min-w-0">
             <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-bold shadow-xs shrink-0">
               POS
             </span>
@@ -120,8 +120,8 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-3 relative">
-          <div className="flex gap-1">
+        <div className="flex items-center gap-1.5 sm:gap-3 relative shrink-0">
+          <div className="flex gap-0.5 sm:gap-1">
             <button
               onClick={() => {
                 setShowNotifications(!showNotifications);
@@ -129,7 +129,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onRefreshNotifications();
                 }
               }}
-              className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors cursor-pointer relative"
+              className="min-w-[40px] min-h-[40px] p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors cursor-pointer relative flex items-center justify-center"
               title="Notificaciones"
               aria-label="Notificaciones del sistema"
             >
@@ -143,7 +143,7 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               onClick={() => setShowHelpModal(true)}
-              className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors cursor-pointer"
+              className="min-w-[40px] min-h-[40px] p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors cursor-pointer flex items-center justify-center"
               title="Ayuda y Operaciones POS"
               aria-label="Ayuda y manual operativo POS"
             >
@@ -156,7 +156,7 @@ export const Header: React.FC<HeaderProps> = ({
             {user ? (
               <button
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
-                className="flex items-center gap-1.5 p-1 rounded-full border border-slate-200 hover:ring-2 hover:ring-indigo-500/20 transition-all cursor-pointer"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center gap-1.5 p-1 rounded-full border border-slate-200 hover:ring-2 hover:ring-indigo-500/20 transition-all cursor-pointer"
                 title={`Perfil de ${user.name}`}
                 aria-label={`Perfil de ${user.name} (${user.role})`}
               >
@@ -175,7 +175,7 @@ export const Header: React.FC<HeaderProps> = ({
             ) : (
               <button
                 onClick={onOpenLogin}
-                className="bg-slate-100 text-slate-700 font-semibold text-xs px-3.5 py-2 rounded-xl hover:bg-slate-200 transition-colors cursor-pointer"
+                className="min-h-[38px] bg-slate-100 text-slate-700 font-semibold text-xs px-3 sm:px-3.5 py-2 rounded-xl hover:bg-slate-200 transition-colors cursor-pointer whitespace-nowrap"
                 aria-label="Iniciar Sesión"
               >
                 Iniciar Sesión
@@ -184,10 +184,10 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Profile Menu Dropdown */}
             {showProfileMenu && user && (
-              <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-lg py-2 z-50">
+              <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl border border-slate-200 shadow-lg py-2 z-50">
                 <div className="px-4 py-3 border-b border-slate-100">
-                  <p className="font-bold text-slate-900 text-xs">{user.name}</p>
-                  <p className="text-slate-500 text-[11px] truncate">{user.email}</p>
+                  <p className="font-bold text-slate-900 text-xs break-words">{user.name}</p>
+                  <p className="text-slate-500 text-[11px] break-all">{user.email}</p>
                   <span className="inline-block mt-1.5 px-2 py-0.5 bg-indigo-50 text-indigo-700 font-semibold text-[10px] rounded-full">
                     Rol: {user.role}
                   </span>
@@ -212,7 +212,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setShowProfileMenu(false);
                     onLogout();
                   }}
-                  className="w-full text-left px-4 py-2.5 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer font-semibold"
+                  className="w-full min-h-[40px] text-left px-4 py-2.5 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer font-semibold"
                 >
                   <span className="material-symbols-outlined text-[18px]">logout</span>
                   Cerrar Sesión
@@ -225,36 +225,36 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Help Modal */}
       {showHelpModal && (
-        <div className="fixed inset-0 bg-on-surface/40 backdrop-blur-xs flex items-center justify-center z-50 p-md">
-          <div className="bg-surface-container-lowest rounded-lg border border-outline-variant shadow-xl max-w-lg w-full p-lg">
-            <div className="flex justify-between items-center mb-md border-b border-outline-variant pb-sm">
-              <h3 className="font-headline-sm text-headline-sm font-bold text-on-surface">
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+            <div className="flex justify-between items-center gap-2 mb-4 border-b border-slate-100 pb-3">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
                 Manual Operativo CrediManage POS
               </h3>
               <button
                 onClick={() => setShowHelpModal(false)}
-                className="text-secondary hover:text-on-surface cursor-pointer"
+                className="min-w-[36px] min-h-[36px] text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 flex items-center justify-center cursor-pointer shrink-0"
                 title="Cerrar manual operativo"
                 aria-label="Cerrar manual operativo"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
-            <div className="space-y-sm font-body-md text-body-md text-on-surface">
+            <div className="space-y-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
               <p><strong>1. Buscar Cliente:</strong> Utilice la barra superior para buscar por nombre, teléfono o código CLI-XXXX.</p>
               <p><strong>2. Estado de Cuenta:</strong> Presione el icono <span className="material-symbols-outlined text-[16px] inline-block align-middle">visibility</span> en la tabla de clientes para ver el límite de crédito, compras y abonos.</p>
               <p><strong>3. Registrar Abono:</strong> Dentro del Estado de Cuenta, haga clic en "Registrar Abono" o "Liquidar Adeudo". Pre-visualizará el nuevo saldo antes de confirmar.</p>
               <p><strong>4. Reglas de Borrado:</strong> No se permite eliminar clientes con saldo diferente de 0. Para preservar el historial contable, el sistema desactiva automáticamente a clientes con movimientos.</p>
               <p><strong>5. Credenciales Demo:</strong></p>
-              <ul className="list-disc pl-md text-body-sm text-secondary">
+              <ul className="list-disc pl-5 space-y-1 text-xs text-slate-500 break-all">
                 <li>Administrador: <code>admin@credimanage.pos</code> / <code>admin123</code></li>
                 <li>Cajero: <code>cajero@credimanage.pos</code> / <code>cajero123</code></li>
               </ul>
             </div>
-            <div className="mt-lg flex justify-end">
+            <div className="mt-5 pt-3 border-t border-slate-100 flex justify-end">
               <button
                 onClick={() => setShowHelpModal(false)}
-                className="bg-primary text-on-primary px-md py-sm rounded font-label-md text-label-md cursor-pointer"
+                className="w-full sm:w-auto min-h-[40px] bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl font-bold text-xs cursor-pointer transition-colors"
               >
                 Entendido
               </button>
@@ -265,7 +265,10 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Notifications Drawer */}
       {showNotifications && (
-        <div className="absolute right-4 md:right-8 top-16 w-[calc(100vw-2rem)] max-w-xs sm:w-80 bg-white rounded-2xl border border-slate-200/80 shadow-xl p-4 z-50">
+        <div
+          data-testid="notifications-drawer"
+          className="fixed right-3 sm:right-4 md:right-8 top-[calc(4rem+env(safe-area-inset-top,0px)+0.35rem)] w-[calc(100vw-1.5rem)] max-w-sm sm:w-88 max-h-[75vh] overflow-y-auto bg-white rounded-2xl border border-slate-200/80 shadow-2xl p-4 z-50"
+        >
           <div className="flex justify-between items-center mb-3 border-b border-slate-100 pb-2">
             <h4 className="font-bold text-xs text-slate-900">Notificaciones del Sistema</h4>
             <button
@@ -325,16 +328,16 @@ export const Header: React.FC<HeaderProps> = ({
                       key={tr.id}
                       className={`p-2.5 rounded-xl border transition-all space-y-1.5 ${bgClass}`}
                     >
-                      <div className="flex items-center justify-between">
-                        <p className="font-bold text-[11px] flex items-center gap-1">
-                          <span className="material-symbols-outlined text-[15px]">{icon}</span>
-                          <span>{title}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-bold text-[11px] flex items-center gap-1 min-w-0">
+                          <span className="material-symbols-outlined text-[15px] shrink-0">{icon}</span>
+                          <span className="break-words">{title}</span>
                         </p>
-                        <span className="font-mono text-[10px] font-bold bg-white/70 px-1.5 py-0.5 rounded border border-black/5">
+                        <span className="font-mono text-[10px] font-bold bg-white/70 px-1.5 py-0.5 rounded border border-black/5 shrink-0">
                           #{tr.requestNumber}
                         </span>
                       </div>
-                      <p className="text-[11px] opacity-90 leading-relaxed">{message}</p>
+                      <p className="text-[11px] opacity-90 leading-relaxed break-words">{message}</p>
                       <div className="pt-1 flex justify-end">
                         <button
                           type="button"

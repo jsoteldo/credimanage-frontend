@@ -247,24 +247,24 @@ export const CurrentDebtAdminModal: React.FC<CurrentDebtAdminModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="w-full max-w-5xl bg-white rounded-3xl border border-slate-200 shadow-2xl my-4 max-h-[92vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-2.5 sm:p-4 overflow-y-auto">
+      <div className="w-full max-w-5xl bg-white rounded-3xl border border-slate-200 shadow-2xl my-2 sm:my-4 max-h-[93vh] sm:max-h-[92vh] flex flex-col overflow-hidden">
         {/* Modal Header */}
-        <div className="px-6 py-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-bold shadow-xs">
-              <span className="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+        <div className="px-4 sm:px-6 py-3.5 sm:py-5 border-b border-slate-100 bg-slate-50 flex justify-between items-start sm:items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
+              <span className="material-symbols-outlined text-[20px] sm:text-[22px]">account_balance_wallet</span>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="text-base sm:text-xl font-black text-slate-900 tracking-tight leading-snug">
                   Administración de Deuda Corriente
                 </h2>
-                <span className="font-mono text-xs bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-bold">
+                <span className="font-mono text-xs bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-bold shrink-0">
                   {currentClient.clientNumber}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-medium">
+              <p className="text-[11px] sm:text-xs text-slate-500 font-medium leading-snug">
                 Kardex, compras a crédito, cargos y abonos correspondientes exclusivamente a la cuenta corriente.
               </p>
             </div>
@@ -272,7 +272,7 @@ export const CurrentDebtAdminModal: React.FC<CurrentDebtAdminModalProps> = ({
 
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 cursor-pointer p-1.5 rounded-xl hover:bg-slate-100 transition-colors"
+            className="min-w-[36px] min-h-[36px] text-slate-400 hover:text-slate-600 cursor-pointer p-1.5 rounded-xl hover:bg-slate-100 transition-colors flex items-center justify-center shrink-0"
             title="Cerrar modal"
             aria-label="Cerrar modal"
           >
@@ -281,24 +281,24 @@ export const CurrentDebtAdminModal: React.FC<CurrentDebtAdminModalProps> = ({
         </div>
 
         {/* Client KPI & Quick Actions Banner */}
-        <div className="p-6 bg-slate-50/60 border-b border-slate-100 shrink-0">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <div className="p-3.5 sm:p-6 bg-slate-50/60 border-b border-slate-100 shrink-0">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 mb-3 sm:mb-4">
             {/* Client Info */}
-            <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
+            <div className="bg-white p-2.5 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5 truncate">
                 Cliente
               </span>
-              <p className="text-sm font-bold text-slate-900 truncate">{currentClient.name}</p>
-              <p className="text-[11px] text-slate-400 font-medium">{currentClient.phone || 'Sin teléfono'}</p>
+              <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">{currentClient.name}</p>
+              <p className="text-[11px] text-slate-400 font-medium truncate">{currentClient.phone || 'Sin teléfono'}</p>
             </div>
 
             {/* Current Debt Balance */}
-            <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
+            <div className="bg-white p-2.5 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5 truncate">
                 Deuda Corriente Pendiente
               </span>
               <p
-                className={`font-mono font-black text-lg ${
+                className={`font-mono font-black text-sm sm:text-lg ${
                   dailyDebtBalance > 0
                     ? 'text-rose-600'
                     : dailyDebtBalance < 0
@@ -310,27 +310,27 @@ export const CurrentDebtAdminModal: React.FC<CurrentDebtAdminModalProps> = ({
                   ? `-S/ ${Math.abs(dailyDebtBalance).toFixed(2)} (A favor)`
                   : formatCurrency(dailyDebtBalance)}
               </p>
-              <span className="text-[10px] text-slate-400 block mt-0.5">
+              <span className="text-[10px] text-slate-400 block mt-0.5 truncate">
                 Saldo total: <strong className="font-mono text-slate-700">{formatCurrency(currentBalance)}</strong>
               </span>
             </div>
 
             {/* Credit Limit */}
-            <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
+            <div className="bg-white p-2.5 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5 truncate">
                 Límite de Crédito
               </span>
-              <p className="font-mono font-bold text-base text-slate-900">
+              <p className="font-mono font-bold text-xs sm:text-base text-slate-900 whitespace-nowrap">
                 {creditLimit > 0 ? formatCurrency(creditLimit) : 'Sin límite'}
               </p>
             </div>
 
             {/* Available Credit */}
-            <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
+            <div className="bg-white p-2.5 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5 truncate">
                 Crédito Disponible
               </span>
-              <p className="font-mono font-bold text-base text-indigo-600">
+              <p className="font-mono font-bold text-xs sm:text-base text-indigo-600 whitespace-nowrap">
                 {typeof availableCredit === 'number' ? formatCurrency(availableCredit) : availableCredit}
               </p>
             </div>
@@ -338,11 +338,11 @@ export const CurrentDebtAdminModal: React.FC<CurrentDebtAdminModalProps> = ({
 
           {/* Action Toolbar */}
           <div className="flex flex-wrap gap-2 justify-between items-center">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto">
               {/* Registrar Abono */}
               <button
                 onClick={() => onOpenPayment(currentClient)}
-                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="flex-1 sm:flex-none min-h-[38px] sm:min-h-0 justify-center px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">payments</span>
                 <span>Registrar Abono</span>
@@ -351,7 +351,7 @@ export const CurrentDebtAdminModal: React.FC<CurrentDebtAdminModalProps> = ({
               {/* Cargar Deuda */}
               <button
                 onClick={() => onOpenAddDebt(currentClient)}
-                className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="flex-1 sm:flex-none min-h-[38px] sm:min-h-0 justify-center px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">shopping_bag</span>
                 <span>Cargar Deuda</span>
@@ -360,7 +360,7 @@ export const CurrentDebtAdminModal: React.FC<CurrentDebtAdminModalProps> = ({
               {/* Quick Purchase Toggle */}
               <button
                 onClick={() => setShowQuickPurchase(!showQuickPurchase)}
-                className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                className="flex-1 sm:flex-none min-h-[38px] sm:min-h-0 justify-center px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">shopping_cart</span>
                 <span>{showQuickPurchase ? 'Ocultar Compra Rápida' : 'Nueva Compra'}</span>
@@ -369,7 +369,7 @@ export const CurrentDebtAdminModal: React.FC<CurrentDebtAdminModalProps> = ({
 
             <button
               onClick={handlePrintKardex}
-              className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer"
+              className="w-full sm:w-auto min-h-[38px] sm:min-h-0 justify-center px-3 py-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer"
               title="Imprimir estado de cuenta corriente"
             >
               <span className="material-symbols-outlined text-[16px]">print</span>

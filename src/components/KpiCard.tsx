@@ -60,23 +60,23 @@ export const KpiCard: React.FC<KpiCardProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`rounded-2xl border p-5 transition-all select-none ${
+      className={`rounded-2xl border p-4 sm:p-5 transition-all select-none min-w-0 ${
         isClickable ? `cursor-pointer active:scale-[0.99] ${activeClass}` : 'border-slate-200/80 bg-white'
       }`}
       title={titleTooltip}
     >
-      <div className="flex justify-between items-start mb-2">
-        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+      <div className="flex justify-between items-start gap-2 mb-1.5 sm:mb-2">
+        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider leading-snug">
           {title}
         </span>
         <div className={`w-8 h-8 rounded-xl ${iconBgClass} ${iconColorClass} flex items-center justify-center shrink-0`}>
           <span className="material-symbols-outlined text-[18px]">{icon}</span>
         </div>
       </div>
-      <div className={`text-2xl font-black ${valueColorClass} tracking-tight ${isMono ? 'font-mono' : ''}`}>
+      <div className={`text-xl sm:text-2xl font-black ${valueColorClass} tracking-tight ${isMono ? 'font-mono whitespace-nowrap' : 'break-words'}`}>
         {value}
       </div>
-      <p className={`text-[11px] ${subtitleColorClass} mt-1 font-medium`}>
+      <p className={`text-[11px] ${subtitleColorClass} mt-1 font-medium leading-snug`}>
         {subtitle}
       </p>
     </div>

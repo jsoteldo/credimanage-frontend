@@ -710,8 +710,8 @@ describe('FASE 2B.2: Frontend Balance Model Adaptations', () => {
       });
 
       // 1) Test Daily Debt payment call site (clicking client row bar -> Statement modal -> Abonar Deuda Corriente)
-      const clientRow = await screen.findByText(defaultClient.name);
-      await user.click(clientRow);
+      const clientRows = await screen.findAllByText(defaultClient.name);
+      await user.click(clientRows[0]);
 
       const abonarBtn = await screen.findByRole('button', { name: /Abonar Deuda Corriente/i });
       await user.click(abonarBtn);

@@ -315,14 +315,14 @@ export const WhatsAppReminderConfigView: React.FC<WhatsAppReminderConfigViewProp
                   {ALLOWED_WHATSAPP_REMINDER_VARIABLES.map((v) => (
                     <div
                       key={v}
-                      className="px-2.5 py-1.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors gap-2"
+                      className="px-2.5 py-2 sm:py-1.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors gap-2"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <code className="text-indigo-700 font-mono font-bold text-[11px] bg-indigo-50/80 px-1 py-0.5 rounded border border-indigo-100">
                             {v}
                           </code>
-                          <span className="text-[11px] text-slate-500 font-medium truncate">
+                          <span className="text-[11px] text-slate-500 font-medium break-words sm:truncate">
                             {VARIABLE_DESCRIPTIONS[v] || ''}
                           </span>
                         </div>
@@ -331,7 +331,7 @@ export const WhatsAppReminderConfigView: React.FC<WhatsAppReminderConfigViewProp
                         <button
                           type="button"
                           onClick={() => handleInsertVariable(v)}
-                          className="px-2 py-0.5 text-[10px] font-bold text-indigo-700 hover:text-indigo-800 hover:bg-indigo-100 bg-indigo-50/80 border border-indigo-200/70 rounded-md transition-colors cursor-pointer shrink-0 flex items-center gap-0.5"
+                          className="min-h-[32px] sm:min-h-0 px-2.5 py-1 sm:py-0.5 text-[10px] font-bold text-indigo-700 hover:text-indigo-800 hover:bg-indigo-100 bg-indigo-50/80 border border-indigo-200/70 rounded-md transition-colors cursor-pointer shrink-0 flex items-center gap-0.5"
                           title={`Insertar ${v} en la plantilla`}
                         >
                           <span className="material-symbols-outlined text-[13px]">add</span>
@@ -441,18 +441,18 @@ export const WhatsAppReminderConfigView: React.FC<WhatsAppReminderConfigViewProp
               <strong>Nota:</strong> Esta acción no guardará el cambio en la base de datos automáticamente. Podrás revisarlo antes de pulsar <em>Guardar Configuración</em>.
             </p>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowConfirmRestore(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="w-full sm:w-auto min-h-[40px] sm:min-h-0 px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmRestore}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-xs cursor-pointer"
+                className="w-full sm:w-auto min-h-[40px] sm:min-h-0 px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-xs cursor-pointer"
               >
                 Sí, restaurar plantilla
               </button>

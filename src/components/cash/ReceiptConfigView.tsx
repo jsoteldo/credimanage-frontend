@@ -92,7 +92,7 @@ export const ReceiptConfigView: React.FC<ReceiptConfigViewProps> = ({ currentUse
               type="button"
               onClick={() => handleSave()}
               disabled={saving || loading}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs flex items-center space-x-1.5 transition cursor-pointer"
+              className="w-full sm:w-auto min-h-[40px] sm:min-h-0 justify-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs flex items-center space-x-1.5 transition cursor-pointer"
             >
               {saving ? (
                 <>
@@ -132,9 +132,9 @@ export const ReceiptConfigView: React.FC<ReceiptConfigViewProps> = ({ currentUse
       )}
 
       {/* Main Grid: Form Left, Preview Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         {/* Form controls */}
-        <div className="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-6">
+        <div className="lg:col-span-7 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-6">
           <h2 className="text-sm font-bold text-slate-900 flex items-center space-x-2 border-b border-slate-100 pb-3">
             <span className="material-symbols-outlined text-indigo-600 text-lg">edit_note</span>
             <span>Datos del Negocio en la Boleta</span>
@@ -225,7 +225,7 @@ export const ReceiptConfigView: React.FC<ReceiptConfigViewProps> = ({ currentUse
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
                 Ancho de Papel Predeterminado
               </label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
                 {[
                   { id: '80mm', label: '80 mm (Térmico)', desc: 'Recomendado' },
                   { id: '58mm', label: '58 mm (Angosto)', desc: 'Portátil' },

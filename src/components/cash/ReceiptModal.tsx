@@ -146,24 +146,24 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
       <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150">
         {/* Top Control Bar (Screen only) */}
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between no-print shrink-0">
-          <div className="flex items-center space-x-2">
-            <span className="material-symbols-outlined text-indigo-400">receipt</span>
+        <div className="px-4 sm:px-6 py-3 sm:py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2.5 no-print shrink-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="material-symbols-outlined text-indigo-400 shrink-0">receipt</span>
             <span className="font-bold text-sm">Boleta Simple de Venta</span>
             {receipt && (
-              <span className="text-xs bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded-md font-mono font-bold">
+              <span className="text-xs bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded-md font-mono font-bold shrink-0">
                 {receipt.number}
               </span>
             )}
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 w-full sm:w-auto">
             {/* Format selector */}
             <div className="flex items-center bg-slate-800 rounded-xl p-1 text-xs">
               <button
                 type="button"
                 onClick={() => setPaperWidth('58mm')}
-                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer whitespace-nowrap ${
                   paperWidth === '58mm' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -172,7 +172,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <button
                 type="button"
                 onClick={() => setPaperWidth('80mm')}
-                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer whitespace-nowrap ${
                   paperWidth === '80mm' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -181,7 +181,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <button
                 type="button"
                 onClick={() => setPaperWidth('a4')}
-                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer whitespace-nowrap ${
                   paperWidth === 'a4' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -191,7 +191,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition cursor-pointer"
+              className="min-w-[36px] min-h-[36px] w-9 h-9 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition cursor-pointer shrink-0"
             >
               <span className="material-symbols-outlined text-lg">close</span>
             </button>
@@ -199,7 +199,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         </div>
 
         {/* Content Area */}
-        <div className="p-6 overflow-y-auto flex-1 flex flex-col items-center bg-slate-100">
+        <div className="p-3 sm:p-6 overflow-y-auto overflow-x-auto flex-1 flex flex-col items-center bg-slate-100">
           {error && (
             <div className="p-3 bg-rose-50 text-rose-700 rounded-xl text-xs font-semibold mb-4 border border-rose-200">
               {error}
@@ -217,7 +217,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             /* Printable Receipt Ticket */
             <div
               id="printable-receipt"
-              className={`bg-white text-slate-900 p-6 rounded-2xl shadow-xl border border-slate-200 transition-all font-mono text-xs ${containerWidthClass}`}
+              className={`bg-white text-slate-900 p-4 sm:p-6 rounded-2xl shadow-xl border border-slate-200 transition-all font-mono text-xs max-w-full ${containerWidthClass}`}
             >
               {/* Anulled Banner */}
               {isAnulled && (

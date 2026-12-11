@@ -356,8 +356,90 @@ export const PaymentsHistoryModal: React.FC<PaymentsHistoryModalProps> = ({
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-2xs">
-              <table className="w-full text-left border-collapse">
+            <div className="rounded-2xl border border-slate-200 shadow-2xs overflow-hidden bg-white">
+              {/* Mobile Card View */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {payments.map((p) => {
+                  const dt = formatDateTime(p.date);
+                  const isAnulado = p.status === 'Anulado';
+                  return (
+                    <div
+                      key={p.id}
+                      className={`p-3.5 space-y-2 text-xs ${
+                        isAnulado ? 'bg-rose-50/40 text-slate-400' : 'text-slate-800'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-extrabold text-slate-900 text-sm break-words">{p.clientName}</p>
+                          <p className="font-mono text-[11px] text-slate-500 mt-0.5">
+                            {dt.dateStr} • {dt.timeStr}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div
+                            className={`text-sm font-black font-mono whitespace-nowrap ${
+                              isAnulado ? 'line-through text-rose-500' : 'text-emerald-600'
+                            }`}
+                          >
+                            S/ {p.amount.toFixed(2)}
+                          </div>
+                          {p.cardSurcharge && p.cardSurcharge > 0 ? (
+                            <span className="text-[10px] text-slate-500 font-semibold block">
+                              + S/ {p.cardSurcharge.toFixed(2)} recargo
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                            p.paymentMethod === 'Efectivo'
+                              ? 'bg-amber-100 text-amber-900 border border-amber-200'
+                              : p.paymentMethod === 'Transferencia'
+                              ? 'bg-blue-100 text-blue-900 border border-blue-200'
+                              : 'bg-purple-100 text-purple-900 border border-purple-200'
+                          }`}
+                        >
+                          {p.paymentMethod}
+                        </span>
+                        <span className="font-mono text-slate-600">
+                          Ant: S/ {p.previousBalance.toFixed(2)} →{' '}
+                          <strong className="text-slate-900">S/ {p.resultingBalance.toFixed(2)}</strong>
+                        </span>
+                      </div>
+
+                      {(p.notes || isAnulado) && (
+                        <div className="text-[11px] text-slate-600 break-words">
+                          {p.notes && <p>{p.notes}</p>}
+                          {isAnulado && (
+                            <span className="mt-1 inline-block bg-rose-100 text-rose-800 text-[10px] font-extrabold px-1.5 py-0.2 rounded">
+                              Anulado ({p.annulmentReason || 'Anulación'})
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-[11px] text-slate-500">
+                        <span>Por: {p.registeredBy}</span>
+                        {onViewClientStatement && (
+                          <button
+                            onClick={() => onViewClientStatement(p.clientId)}
+                            className="min-h-[34px] px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer shrink-0"
+                          >
+                            <span className="material-symbols-outlined text-[14px]">receipt_long</span>
+                            <span>Ver Cuenta</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-100/80 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                     <th className="py-3 px-4">Fecha y Hora</th>
@@ -502,6 +584,7 @@ export const PaymentsHistoryModal: React.FC<PaymentsHistoryModalProps> = ({
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
         </div>

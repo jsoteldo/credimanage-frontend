@@ -194,12 +194,41 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
             </div>
           </div>
 
-          {/* Items Table */}
+          {/* Items Table / Mobile Cards */}
           <div>
             <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
               Productos Vendidos ({sale.items?.length || 0})
             </h4>
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
+
+            {/* Mobile Item Cards */}
+            <div className="md:hidden divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+              {sale.items?.map((item) => (
+                <div key={item.id} className="p-3 space-y-1.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-bold text-slate-800 break-words min-w-0">
+                      {item.productName || (item as any).product?.name || 'Producto'}
+                      {item.productType === 'KIT' && (
+                        <span className="ml-1.5 px-1.5 py-0.5 text-[10px] bg-purple-50 text-purple-700 border border-purple-200 rounded inline-block">
+                          Kit / Combo
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-mono font-bold text-slate-900 whitespace-nowrap shrink-0">
+                      {formatCurrency(item.lineTotal ?? ((item.quantity ?? 1) * (item.unitPrice ?? 0)) ?? 0)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 font-mono">
+                    <span>SKU: {item.productCode || (item as any).product?.sku || '-'}</span>
+                    <span>
+                      {item.quantity} × {formatCurrency(item.unitPrice ?? 0)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block border border-slate-200 rounded-xl overflow-hidden">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                   <tr>

@@ -236,7 +236,7 @@ export const DebtView: React.FC<DebtViewProps> = ({
         actions={
           <button
             onClick={() => onAddDebtClient(null)}
-            className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm hover:shadow-md cursor-pointer"
+            className="w-full sm:w-auto min-h-[42px] sm:min-h-0 justify-center px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm hover:shadow-md cursor-pointer"
             title="Cargar una nueva deuda o consumo a cualquier cliente registrado, tenga o no deuda actual"
           >
             <span className="material-symbols-outlined text-[20px]">shopping_bag</span>
@@ -246,28 +246,28 @@ export const DebtView: React.FC<DebtViewProps> = ({
       />
 
       {/* Main Navigation Tabs */}
-      <div className="flex border-b border-slate-200 bg-white rounded-2xl p-1 shadow-2xs">
+      <div className="flex flex-col sm:flex-row border-b border-slate-200 bg-white rounded-2xl p-1 gap-1 shadow-2xs">
         <button
           onClick={() => setActiveMainTab('clients')}
-          className={`flex-1 py-2.5 px-4 text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`flex-1 min-h-[40px] py-2.5 px-4 text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
             activeMainTab === 'clients'
               ? 'bg-rose-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
           }`}
         >
-          <span className="material-symbols-outlined text-[18px]">group</span>
+          <span className="material-symbols-outlined text-[18px] shrink-0">group</span>
           <span>Cartera de Clientes con Deuda ({clientsWithDailyDebt.length})</span>
         </button>
 
         <button
           onClick={() => setActiveMainTab('movements')}
-          className={`flex-1 py-2.5 px-4 text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`flex-1 min-h-[40px] py-2.5 px-4 text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
             activeMainTab === 'movements'
               ? 'bg-rose-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
           }`}
         >
-          <span className="material-symbols-outlined text-[18px]">receipt_long</span>
+          <span className="material-symbols-outlined text-[18px] shrink-0">receipt_long</span>
           <span>Kardex y Movimientos de Deuda Corriente</span>
         </button>
       </div>
@@ -687,8 +687,96 @@ export const DebtView: React.FC<DebtViewProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <>
+                {/* Mobile Card View */}
+                <div className="md:hidden divide-y divide-slate-100" data-testid="debt-kardex-mobile-cards">
+                  {unifiedGlobalMovements.map((m) => {
+                    const isCharge = m.type === 'cargo';
+                    return (
+                      <div
+                        key={`${m.type}-${m.id}`}
+                        className={`p-4 space-y-2 text-xs ${m.status === 'Anulado' ? 'opacity-50' : ''}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900 break-words">{m.clientName}</p>
+                            <span className="font-mono text-[10px] text-slate-400">{m.clientNumber}</span>
+                          </div>
+                          <span
+                            className={`font-mono font-extrabold text-sm whitespace-nowrap shrink-0 ${
+                              isCharge ? 'text-rose-600' : 'text-emerald-600'
+                            }`}
+                          >
+                            {isCharge ? `+${formatCurrency(m.amount)}` : `-${formatCurrency(m.amount)}`}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[10px] shrink-0 ${
+                              isCharge
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-[12px]">
+                              {isCharge ? 'arrow_upward' : 'arrow_downward'}
+                            </span>
+                            {isCharge ? 'Cargo / Compra' : 'Abono'}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                              m.status === 'Activo'
+                                ? 'bg-slate-100 text-slate-700'
+                                : 'bg-rose-50 text-rose-600 line-through'
+                            }`}
+                          >
+                            {m.status}
+                          </span>
+                          {m.ticket && (
+                            <span className="font-mono text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                              {m.ticket}
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-slate-700 font-medium break-words">{m.concept}</p>
+
+                        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-[11px] text-slate-500">
+                          <div>
+                            <span className="font-mono">
+                              {new Date(m.date).toLocaleDateString('es-PE', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                              })}{' '}
+                              {new Date(m.date).toLocaleTimeString('es-PE', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                            {' • '}
+                            <span>{m.registeredBy}</span>
+                          </div>
+                          <button
+                            onClick={() => {
+                              const found = clients.find((c) => c.id === m.clientId);
+                              if (found) setClientForDebtAdmin(found);
+                            }}
+                            className="min-h-[34px] px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+                            title="Abrir kardex exclusivo de este cliente"
+                          >
+                            Kardex
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       <th className="py-2.5 px-4">Fecha y Hora</th>
@@ -797,7 +885,8 @@ export const DebtView: React.FC<DebtViewProps> = ({
                     })}
                   </tbody>
                 </table>
-              </div>
+                </div>
+              </>
             )}
           </div>
         </div>

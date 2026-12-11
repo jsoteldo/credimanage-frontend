@@ -181,7 +181,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
           <select
             value={departmentFilter}
             onChange={(e) => setDepartmentFilter(e.target.value)}
-            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
+            className="w-full sm:w-auto max-w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none cursor-pointer"
           >
             <option value="todos">Todos los departamentos</option>
             {departments.map((d) => (

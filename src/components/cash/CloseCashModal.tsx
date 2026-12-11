@@ -285,22 +285,22 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
               </div>
 
               {/* Informative non-cash breakdown */}
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="bg-purple-50/60 p-2.5 rounded-xl border border-purple-200/60">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                <div className="bg-purple-50/60 px-3 py-2 sm:p-2.5 rounded-xl border border-purple-200/60 flex sm:block justify-between items-center gap-2">
                   <span className="text-purple-700 font-bold block text-[11px]">Yape/Plin</span>
-                  <span className="font-mono font-bold text-purple-900">
+                  <span className="font-mono font-bold text-purple-900 whitespace-nowrap">
                     S/ {(summary.yapeSales + summary.plinSales).toFixed(2)}
                   </span>
                 </div>
-                <div className="bg-blue-50/60 p-2.5 rounded-xl border border-blue-200/60">
+                <div className="bg-blue-50/60 px-3 py-2 sm:p-2.5 rounded-xl border border-blue-200/60 flex sm:block justify-between items-center gap-2">
                   <span className="text-blue-700 font-bold block text-[11px]">Tarjeta/Transf.</span>
-                  <span className="font-mono font-bold text-blue-900">
+                  <span className="font-mono font-bold text-blue-900 whitespace-nowrap">
                     S/ {(summary.cardSales + summary.transferSales).toFixed(2)}
                   </span>
                 </div>
-                <div className="bg-rose-50/60 p-2.5 rounded-xl border border-rose-200/60">
+                <div className="bg-rose-50/60 px-3 py-2 sm:p-2.5 rounded-xl border border-rose-200/60 flex sm:block justify-between items-center gap-2">
                   <span className="text-rose-700 font-bold block text-[11px]">Ventas Crédito</span>
-                  <span className="font-mono font-bold text-rose-900">
+                  <span className="font-mono font-bold text-rose-900 whitespace-nowrap">
                     S/ {summary.creditSales.toFixed(2)}
                   </span>
                 </div>
@@ -388,18 +388,18 @@ export const CloseCashModal: React.FC<CloseCashModalProps> = ({
                     />
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                  <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-3 border-t border-slate-100">
                     <button
                       type="button"
                       onClick={onClose}
-                      className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                      className="min-h-[42px] sm:min-h-0 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
                     >
                       Cancelar
                     </button>
                     <button
                       type="submit"
                       disabled={countedNum === null || isNaN(countedNum)}
-                      className="px-5 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-xl shadow-xs shadow-indigo-600/30 flex items-center gap-1.5 transition cursor-pointer"
+                      className="min-h-[42px] sm:min-h-0 justify-center px-5 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-xl shadow-xs shadow-indigo-600/30 flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[16px]">lock</span>
                       <span>Proceder al Cierre</span>

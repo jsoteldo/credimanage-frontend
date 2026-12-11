@@ -261,6 +261,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 </span>
                 <input
                   type="number"
+                  inputMode="decimal"
                   step="0.01"
                   min="0.01"
                   disabled={isFullPayoff}

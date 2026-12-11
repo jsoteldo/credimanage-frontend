@@ -72,21 +72,21 @@ export const BalanceReportView: React.FC<BalanceReportViewProps> = ({
   return (
     <div className="space-y-6 w-full">
       {/* Header & KPIs */}
-      <div className="flex flex-col lg:flex-row gap-6 justify-between items-start lg:items-end">
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 justify-between items-start lg:items-end">
         <div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight mb-1">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 tracking-tight mb-1">
             Reporte de Saldos General
           </h2>
-          <p className="text-sm text-slate-500 font-medium">
+          <p className="text-xs sm:text-sm text-slate-500 font-medium">
             Vista detallada de cartera de clientes, límites y saldos pendientes.
           </p>
         </div>
 
-        <div className="flex gap-4 w-full lg:w-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex gap-3 sm:gap-4 w-full lg:w-auto">
           {/* KPI Card 1 */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-4 flex-1 lg:w-52 shadow-xs">
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">TOTAL CLIENTES DEUDA</p>
-            <p className="text-xl font-black text-slate-900">
+            <p className="text-xl font-black text-slate-900 font-mono">
               {summary.totalClientsDebt}
             </p>
           </div>
@@ -94,7 +94,7 @@ export const BalanceReportView: React.FC<BalanceReportViewProps> = ({
           {/* KPI Card 2 */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-4 flex-1 lg:w-64 shadow-xs">
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">MONTO TOTAL CARTERA</p>
-            <p className="text-xl font-black text-slate-900">
+            <p className="text-xl font-black text-slate-900 font-mono whitespace-nowrap">
               S/ {summary.totalPortfolioAmount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
           </div>
@@ -102,7 +102,7 @@ export const BalanceReportView: React.FC<BalanceReportViewProps> = ({
       </div>
 
       {/* Filters & Actions Bar */}
-      <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs">
+      <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3.5 md:gap-4 bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs">
         {/* Search inside report */}
         <div className="w-full md:w-64 relative">
           <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">
@@ -113,12 +113,12 @@ export const BalanceReportView: React.FC<BalanceReportViewProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filtrar por nombre o código..."
-            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-800 outline-none"
+            className="w-full min-h-[38px] pl-9 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-800 outline-none"
           />
         </div>
 
         {/* Filter Dropdown Selector */}
-        <div className="flex items-center gap-2 w-full md:w-auto">
+        <div className="flex flex-col min-[400px]:flex-row min-[400px]:items-center gap-1.5 min-[400px]:gap-2 w-full md:w-auto">
           <label htmlFor="balanceStatusFilter" className="text-xs font-bold text-slate-600 flex items-center gap-1 shrink-0">
             <span className="material-symbols-outlined text-[18px] text-indigo-600">filter_list</span>
             <span>Filtrar por Estado:</span>
@@ -127,7 +127,7 @@ export const BalanceReportView: React.FC<BalanceReportViewProps> = ({
             id="balanceStatusFilter"
             value={filter}
             onChange={(e) => setFilter(e.target.value as any)}
-            className="h-9 px-3.5 pr-8 rounded-xl border border-slate-200 bg-white font-extrabold text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs cursor-pointer transition-all w-full md:w-auto"
+            className="min-h-[38px] h-9 px-3.5 pr-8 rounded-xl border border-slate-200 bg-white font-extrabold text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs cursor-pointer transition-all w-full md:w-auto"
           >
             <option value="Todos">Todos los Estados</option>
             <option value="Con Deuda">Con Deuda</option>
@@ -138,17 +138,17 @@ export const BalanceReportView: React.FC<BalanceReportViewProps> = ({
         </div>
 
         {/* Export Buttons */}
-        <div className="flex gap-2 w-full md:w-auto">
+        <div className="flex flex-wrap sm:flex-nowrap gap-2 w-full md:w-auto">
           <button
             onClick={exportPDF}
-            className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+            className="min-h-[38px] flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
           >
             <span className="material-symbols-outlined text-[18px]">picture_as_pdf</span>
             Descargar Resumen
           </button>
           <button
             onClick={exportExcel}
-            className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+            className="min-h-[38px] flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
           >
             <span className="material-symbols-outlined text-[18px]">table_view</span>
             Exportar CSV
@@ -156,9 +156,100 @@ export const BalanceReportView: React.FC<BalanceReportViewProps> = ({
         </div>
       </div>
 
-      {/* Data Table */}
+      {/* Data Table / Mobile Cards */}
       <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-slate-100" data-testid="balance-report-mobile-cards">
+          {loading ? (
+            <div className="py-12 px-4 text-center text-slate-400">
+              <span className="material-symbols-outlined animate-spin text-[28px] text-indigo-600">sync</span>
+              <p className="mt-1 text-xs font-medium">Cargando reporte...</p>
+            </div>
+          ) : clients.length === 0 ? (
+            <div className="py-12 px-4 text-center text-slate-400 text-sm">
+              No hay datos registrados para este filtro.
+            </div>
+          ) : (
+            clients.map((client) => {
+              const isOverLimit =
+                client.creditLimit > 0 &&
+                client.currentBalance >= client.creditLimit * 0.9 &&
+                client.currentBalance > 0;
+              const hasDebt = client.currentBalance > 0;
+              const hasFavor = client.currentBalance < 0;
+              const availableCredit =
+                client.availableCredit != null
+                  ? client.availableCredit
+                  : client.creditLimit > 0
+                  ? Math.max(0, client.creditLimit - client.currentBalance)
+                  : 'Sin límite';
+
+              return (
+                <div
+                  key={client.id}
+                  onClick={() => onViewStatement(client)}
+                  className="p-4 space-y-2.5 hover:bg-slate-50/90 active:bg-indigo-50/40 transition-colors cursor-pointer select-none"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 break-words">{client.name}</p>
+                      <p className="font-mono text-[10px] text-slate-400 font-semibold mt-0.5">
+                        {client.clientNumber} • {client.phone || 'N/A'}
+                      </p>
+                    </div>
+                    {isOverLimit ? (
+                      <span className="shrink-0 inline-block px-2.5 py-0.5 bg-amber-50 text-amber-700 font-bold text-[10px] rounded-full border border-amber-200 whitespace-nowrap">
+                        Al Límite
+                      </span>
+                    ) : hasDebt ? (
+                      <span className="shrink-0 inline-block px-2.5 py-0.5 bg-rose-50 text-rose-700 font-bold text-[10px] rounded-full border border-rose-200 whitespace-nowrap">
+                        Con Deuda
+                      </span>
+                    ) : hasFavor ? (
+                      <span className="shrink-0 inline-block px-2.5 py-0.5 bg-indigo-50 text-indigo-700 font-bold text-[10px] rounded-full border border-indigo-200 whitespace-nowrap">
+                        Saldo a Favor
+                      </span>
+                    ) : (
+                      <span className="shrink-0 inline-block px-2.5 py-0.5 bg-emerald-50 text-emerald-700 font-bold text-[10px] rounded-full border border-emerald-200 whitespace-nowrap">
+                        Pagado
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs">
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Saldo Total</span>
+                      <span
+                        className={`font-mono font-extrabold whitespace-nowrap ${
+                          hasDebt ? 'text-rose-600' : hasFavor ? 'text-emerald-600' : 'text-slate-700'
+                        }`}
+                      >
+                        {hasFavor
+                          ? `-S/ ${Math.abs(client.currentBalance).toFixed(2)}`
+                          : `S/ ${client.currentBalance.toFixed(2)}`}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Límite</span>
+                      <span className="font-mono text-slate-700 font-medium whitespace-nowrap">
+                        {client.creditLimit > 0 ? `S/ ${client.creditLimit.toFixed(2)}` : 'Sin límite'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-bold uppercase block">Disp.</span>
+                      <span className="font-mono text-slate-700 font-medium whitespace-nowrap">
+                        {typeof availableCredit === 'number' ? `S/ ${availableCredit.toFixed(2)}` : availableCredit}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead className="bg-slate-50 border-b border-slate-100">
               <tr>

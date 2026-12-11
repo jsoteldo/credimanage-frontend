@@ -1587,7 +1587,7 @@ export const ConfirmCashReceptionModal: React.FC<ConfirmCashReceptionModalProps>
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
             <div className="p-2.5 rounded-xl bg-white border border-slate-200">
               <span className="block text-[11px] font-bold text-slate-500 uppercase mb-1">
                 Saldo recibido
@@ -1660,13 +1660,14 @@ export const ConfirmCashReceptionModal: React.FC<ConfirmCashReceptionModalProps>
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
             <div className="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-200">
               <label className="block text-[11px] font-bold text-indigo-900 uppercase mb-1">
                 Saldo de recepción (S/)
               </label>
               <input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0"
                 readOnly={hasPreApprovedArqueo}
@@ -1974,7 +1975,7 @@ export const CashTransferDetailModal: React.FC<CashTransferDetailModalProps> = (
             <h4 className="font-bold text-slate-900 uppercase">
               Datos de Arqueo de Recepción
             </h4>
-            <div className="grid grid-cols-3 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
               <div className="p-2.5 bg-slate-50 rounded-lg">
                 <span className="text-slate-500 block">Saldo esperado:</span>
                 <strong className="text-sm text-slate-900">

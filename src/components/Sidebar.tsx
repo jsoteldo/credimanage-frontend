@@ -86,6 +86,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
     prevViewRef.current = currentView;
   }, [currentView, isInsideAdmin]);
 
+  // Lock background document scroll only while mobile drawer is open, and always restore on close/unmount
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow || '';
+    };
+  }, [isMobileOpen]);
+
   const handleNavClick = (item: NavItemDef) => {
     if (item.id === 'import-modal') {
       if (onOpenImportModal) onOpenImportModal();
@@ -454,15 +464,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
 
           {/* Drawer content */}
-          <div className="relative w-72 max-w-[85vw] bg-white h-full flex flex-col p-6 shadow-2xl z-50 animate-in slide-in-from-left duration-200">
+          <div className="relative w-72 max-w-[85vw] bg-white h-full flex flex-col px-5 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-2xl z-50 animate-in slide-in-from-left duration-200">
             {/* Header with Close */}
-            <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold shadow-xs">
+            <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold shadow-xs shrink-0">
                   <span className="material-symbols-outlined text-[20px]">point_of_sale</span>
                 </div>
-                <div>
-                  <h2 className="font-extrabold text-slate-900 text-base leading-tight">
+                <div className="min-w-0">
+                  <h2 className="font-extrabold text-slate-900 text-base leading-tight truncate">
                     CrediManage
                   </h2>
                   <p className="text-[11px] font-medium text-slate-500">POS & Crédito</p>
@@ -471,7 +481,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
               <button
                 onClick={onCloseMobile}
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="min-w-[40px] min-h-[40px] p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer flex items-center justify-center shrink-0"
                 title="Cerrar menú lateral"
                 aria-label="Cerrar menú lateral"
               >
@@ -498,7 +508,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <button
                           key={item.id}
                           onClick={() => handleNavClick(item)}
-                          className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all duration-200 text-xs font-medium cursor-pointer ${
+                          className={`w-full min-h-[40px] flex items-center gap-3 px-3 py-2 rounded-xl transition-all duration-200 text-xs font-medium cursor-pointer ${
                             isActive
                               ? 'bg-indigo-600 text-white font-semibold shadow-xs'
                               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'

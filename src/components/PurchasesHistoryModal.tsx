@@ -216,7 +216,7 @@ export const PurchasesHistoryModal: React.FC<PurchasesHistoryModalProps> = ({
         </div>
 
         {/* Content Table Container */}
-        <div className="p-6 overflow-y-auto flex-1">
+        <div className="p-3.5 sm:p-6 overflow-y-auto flex-1">
           {loading ? (
             <div className="py-16 text-center text-slate-500 space-y-3">
               <span className="material-symbols-outlined text-4xl animate-spin text-indigo-600">
@@ -243,7 +243,7 @@ export const PurchasesHistoryModal: React.FC<PurchasesHistoryModalProps> = ({
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200 shadow-2xs">
               {/* Table Header Bar with Search Filter */}
-              <div className="bg-slate-100/90 p-3.5 border-b border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="bg-slate-100/90 p-3.5 border-b border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-indigo-600 text-[20px]">format_list_bulleted</span>
                   <span className="text-xs font-extrabold text-slate-800">
@@ -261,12 +261,61 @@ export const PurchasesHistoryModal: React.FC<PurchasesHistoryModalProps> = ({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Buscar por nombre de cliente..."
-                    className="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
+                    className="w-full min-h-[36px] pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
                   />
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Card View */}
+              <div className="md:hidden divide-y divide-slate-100 bg-white">
+                {filteredPurchases.map((pur) => {
+                  const dt = formatDateTime(pur.date);
+                  const isAnulado = pur.status === 'Anulado';
+                  return (
+                    <div
+                      key={pur.id}
+                      className={`p-3.5 space-y-2 text-xs ${
+                        isAnulado ? 'bg-rose-50/40 text-slate-400' : 'text-slate-800'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="font-extrabold text-slate-900 text-sm break-words min-w-0">
+                          {pur.clientName}
+                        </div>
+                        <div className="inline-flex items-center gap-1.5 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100 shrink-0 whitespace-nowrap">
+                          <span className="bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-md uppercase">
+                            Deuda
+                          </span>
+                          <span
+                            className={`text-xs font-black font-mono ${
+                              isAnulado ? 'line-through text-rose-400' : 'text-rose-700'
+                            }`}
+                          >
+                            +S/ {pur.amount.toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span className="font-mono">
+                          {dt.dateStr} • {dt.timeStr} • {pur.registeredBy}
+                        </span>
+                        {onViewClientStatement && (
+                          <button
+                            onClick={() => onViewClientStatement(pur.clientId)}
+                            className="min-h-[34px] px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl transition-colors inline-flex items-center gap-1 cursor-pointer border border-indigo-200/60 shrink-0"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">receipt_long</span>
+                            <span>Ver Cuenta</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">

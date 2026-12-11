@@ -662,10 +662,10 @@ export const CashView: React.FC<CashViewProps> = ({
                       })}
                     </span>
                   </div>
-                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight break-words">
                     {currentSession.cashRegister?.name || 'Caja 01'}{' '}
                     <span className="text-slate-300 font-light">·</span>{' '}
-                    <span className="text-indigo-600 font-bold text-xl">
+                    <span className="text-indigo-600 font-bold text-lg sm:text-xl">
                       {currentSession.store?.name}
                     </span>
                   </h2>
@@ -692,11 +692,11 @@ export const CashView: React.FC<CashViewProps> = ({
                 </div>
 
                 {/* Quick Actions */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
                   <button
                     type="button"
                     onClick={() => setShowRequestTransferModal(true)}
-                    className="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 justify-center px-3.5 sm:px-4 py-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[18px]">swap_horiz</span>
                     <span>
@@ -723,7 +723,7 @@ export const CashView: React.FC<CashViewProps> = ({
                       setMovementModalType('CASH_IN');
                       setIsMovementModalOpen(true);
                     }}
-                    className={`px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 ${
+                    className={`min-h-[40px] sm:min-h-0 justify-center px-3.5 sm:px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 ${
                       !isSessionOpen || !isCurrentResponsible || !allowCashIn
                         ? 'opacity-40 cursor-not-allowed bg-slate-400 hover:bg-slate-400'
                         : 'cursor-pointer'
@@ -750,7 +750,7 @@ export const CashView: React.FC<CashViewProps> = ({
                       setMovementModalType('CASH_OUT');
                       setIsMovementModalOpen(true);
                     }}
-                    className={`px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 ${
+                    className={`min-h-[40px] sm:min-h-0 justify-center px-3.5 sm:px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 ${
                       !isSessionOpen || !isCurrentResponsible || !allowCashOut
                         ? 'opacity-40 cursor-not-allowed bg-slate-400 hover:bg-slate-400'
                         : 'cursor-pointer'
@@ -774,7 +774,7 @@ export const CashView: React.FC<CashViewProps> = ({
                       if (!isSessionOpen || (isSessionOccupiedByOtherUser && !isAdmin)) return;
                       setIsCloseModalOpen(true);
                     }}
-                    className="px-4 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-slate-950 text-xs font-black rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] sm:min-h-0 justify-center px-3.5 sm:px-4 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-slate-950 text-xs font-black rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[18px]">point_of_sale</span>
                     <span>Arqueo / Cerrar Turno</span>
@@ -1752,29 +1752,29 @@ export const CashView: React.FC<CashViewProps> = ({
                       <div className="text-slate-500">
                         Cajero: {s.currentResponsibleUser?.name || s.openedByUser?.name || 'Usuario'}
                       </div>
-                      <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100 font-mono">
+                      <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2 pt-1.5 border-t border-slate-100 font-mono">
                         <div>
                           <span className="text-[10px] text-slate-400 block font-sans">Esperado</span>
-                          <strong className="text-slate-900">
+                          <strong className="text-slate-900 whitespace-nowrap">
                             {formatMoney(expectedCash)}
                           </strong>
                         </div>
                         <div>
                           <span className="text-[10px] text-slate-400 block font-sans">Contado</span>
-                          <strong className="text-slate-900">
+                          <strong className="text-slate-900 whitespace-nowrap">
                             {countedCash !== null ? formatMoney(countedCash) : '-'}
                           </strong>
                         </div>
                         <div>
                           <span className="text-[10px] text-slate-400 block font-sans">Diferencia</span>
                           <strong
-                            className={
+                            className={`whitespace-nowrap ${
                               diff !== null && !isNaN(diff) && diff < 0
                                 ? 'text-rose-600'
                                 : diff !== null && !isNaN(diff) && diff > 0
                                 ? 'text-blue-600'
                                 : 'text-emerald-600'
-                            }
+                            }`}
                           >
                             {diff !== null && !isNaN(diff)
                               ? `${diff > 0 ? '+' : ''}${diff.toFixed(2)}`
