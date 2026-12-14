@@ -9,6 +9,8 @@ interface SalesViewProps {
   products: Product[];
   clients: Client[];
   currentUser: User | null;
+  selectedStoreId?: string;
+  onSelectStoreId?: (storeId: string) => void;
   onRefreshData?: () => void;
   onNavigateToStoreRegisters?: (storeId: string) => void;
 }
@@ -18,6 +20,8 @@ export const SalesView: React.FC<SalesViewProps> = ({
   products,
   clients,
   currentUser,
+  selectedStoreId,
+  onSelectStoreId,
   onRefreshData,
   onNavigateToStoreRegisters,
 }) => {
@@ -76,6 +80,8 @@ export const SalesView: React.FC<SalesViewProps> = ({
           products={products}
           clients={clients}
           currentUser={currentUser}
+          selectedStoreId={selectedStoreId}
+          onSelectStoreId={onSelectStoreId}
           onSaleCreated={handleSaleCreated}
           onViewSalesHistory={() => setActiveTab('history')}
           onRefreshData={onRefreshData}

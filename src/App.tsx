@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { User, Client, LoanCredit, DashboardMetrics, CurrentView, CashTransfer } from './types';
 import { canApproveCashTransfers } from './utils/permissions';
+import { getActiveStoreLocations } from './utils/cashOperatingContext';
 import { api, getAuthToken, removeAuthToken, setAuthToken } from './services/api';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
@@ -115,6 +116,18 @@ export default function App() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  // Fuente única de verdad para la tienda seleccionada entre POS y Caja (Secciones 3, 4, 11, 14)
+  const [selectedStoreId, setSelectedStoreId] = useState<string>('');
+  const activeStores = useMemo(() => getActiveStoreLocations(locations), [locations]);
+
+  useEffect(() => {
+    if (
+      activeStores.length > 0 &&
+      (!selectedStoreId || !activeStores.some((s) => s.id === selectedStoreId))
+    ) {
+      setSelectedStoreId(activeStores[0].id);
+    }
+  }, [activeStores, selectedStoreId]);
 
   // Inventory Modals
   const [showProductFormModal, setShowProductFormModal] = useState(false);
@@ -844,6 +857,8 @@ export default function App() {
   const handleLogout = () => {
     removeAuthToken();
     setCurrentUser(null);
+    setPendingTransfers([]);
+    setMyLatestTransferNotification(null);
     setClients([]);
     setMetrics({
       totalClients: 0,
@@ -855,6 +870,9 @@ export default function App() {
       clientsAtLimitCount: 0,
       clientsAtLimitNames: [],
     });
+    try {
+      window.dispatchEvent(new CustomEvent('cash-session-updated'));
+    } catch {}
     navigate('/login');
   };
 
@@ -890,6 +908,9 @@ export default function App() {
       <LoginPage
         onLoginSuccess={(user) => {
           setCurrentUser(user);
+          try {
+            window.dispatchEvent(new CustomEvent('cash-session-updated'));
+          } catch {}
           navigate('/dashboard');
           setCurrentView('dashboard');
         }}
@@ -1075,6 +1096,8 @@ export default function App() {
               products={products}
               clients={clients}
               currentUser={currentUser}
+              selectedStoreId={selectedStoreId}
+              onSelectStoreId={setSelectedStoreId}
               onRefreshData={() => {
                 loadData();
                 loadProductDomainData();
@@ -1087,7 +1110,9 @@ export default function App() {
           {currentView === 'cash' && (
             <CashView
               currentUser={currentUser}
-              stores={locations.filter((l) => l.active && (l.type === 'STORE' || !l.type))}
+              stores={activeStores}
+              selectedStoreId={selectedStoreId}
+              onSelectStoreId={setSelectedStoreId}
               onNavigateToStoreRegisters={handleNavigateToStoreRegisters}
             />
           )}
@@ -1327,6 +1352,10 @@ export default function App() {
         onLoginSuccess={(user) => {
           setCurrentUser(user);
           loadData();
+          loadProductDomainData();
+          try {
+            window.dispatchEvent(new CustomEvent('cash-session-updated'));
+          } catch {}
         }}
       />
 

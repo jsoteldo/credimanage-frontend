@@ -27,25 +27,42 @@ import {
   RejectCashTransferModal,
 } from './CashTransferModals';
 import { canCashIn, canCashOut, canApproveCashTransfers } from '../../utils/permissions';
+import { useCashOperatingContext } from '../../utils/cashOperatingContext';
 
 interface CashViewProps {
   currentUser: User | null;
   stores: Location[];
+  selectedStoreId?: string;
+  onSelectStoreId?: (storeId: string) => void;
   onNavigateToStoreRegisters?: (storeId: string) => void;
 }
 
 export const CashView: React.FC<CashViewProps> = ({
   currentUser,
   stores,
+  selectedStoreId: controlledStoreId,
+  onSelectStoreId,
   onNavigateToStoreRegisters,
 }) => {
   const [activeTab, setActiveTab] = useState<'current' | 'pending_transfers' | 'transfers' | 'history' | 'registers'>('current');
-  const [selectedStoreId, setSelectedStoreId] = useState<string>('');
 
-  // Current session state
-  const [currentSession, setCurrentSession] = useState<CashSession | null>(null);
+  // Unified store & cash operating context shared with POS (Secciones 2, 3, 4, 11, 14, 15, 21, 22, 23)
+  const {
+    selectedStoreId,
+    selectedStore,
+    setSelectedStoreId,
+    operatingContext,
+    loadingCashContext: loadingCurrent,
+    refreshCashContext,
+  } = useCashOperatingContext({
+    stores,
+    currentUser,
+    selectedStoreId: controlledStoreId,
+    onSelectStoreId,
+  });
+
+  const currentSession = operatingContext.session;
   const [sessionSummary, setSessionSummary] = useState<CashSessionSummary | null>(null);
-  const [loadingCurrent, setLoadingCurrent] = useState<boolean>(true);
 
   // Movements state
   const [movements, setMovements] = useState<CashMovement[]>([]);
@@ -114,6 +131,9 @@ export const CashView: React.FC<CashViewProps> = ({
       await api.approveCashTransfer(tr.id, {});
       showToast('Solicitud de transferencia aprobada exitosamente');
       await Promise.all([loadTransfers(), loadCurrentSession()]);
+      try {
+        window.dispatchEvent(new CustomEvent('cash-session-updated'));
+      } catch {}
     } catch (err: any) {
       showToast(err.message || 'Error al aprobar la transferencia', 'error');
     } finally {
@@ -121,56 +141,52 @@ export const CashView: React.FC<CashViewProps> = ({
     }
   };
 
-  const activeResponsibleUserId =
-    currentSession?.currentResponsibleUserId || currentSession?.openedByUserId || null;
-
-  const isSessionOpen = currentSession?.status === 'OPEN';
-  const isCurrentResponsible = Boolean(
-    isSessionOpen &&
-      currentUser?.id &&
-      activeResponsibleUserId &&
-      activeResponsibleUserId === currentUser.id,
-  );
-
-  const isSessionOccupiedByOtherUser = Boolean(
-    isSessionOpen &&
-      currentUser?.id &&
-      activeResponsibleUserId &&
-      activeResponsibleUserId !== currentUser.id,
-  );
-
-  // Initialize selected store
-  useEffect(() => {
-    if (stores.length > 0 && !selectedStoreId) {
-      setSelectedStoreId(stores[0].id);
-    }
-  }, [stores, selectedStoreId]);
+  const isSessionOpen = operatingContext.isSessionOpen;
+  const isCurrentResponsible = operatingContext.isCurrentOperator;
+  const isSessionOccupiedByOtherUser = operatingContext.isOccupiedByOtherUser;
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     setNotification({ type, message });
     setTimeout(() => setNotification(null), 4000);
   };
 
-  // Load current session
+  // Refresh current session & summary for selectedStoreId
   const loadCurrentSession = useCallback(async () => {
-    setLoadingCurrent(true);
-    try {
-      const sess = await api.getCurrentCashSession(selectedStoreId || undefined);
-      setCurrentSession(sess);
-      if (sess) {
-        const sum = await api.getCashSessionSummary(sess.id);
-        setSessionSummary(sum);
-        loadSessionMovements(sess.id);
-      } else {
-        setSessionSummary(null);
-        setMovements([]);
-      }
-    } catch {
-      showToast('Error al cargar la sesión activa de caja', 'error');
-    } finally {
-      setLoadingCurrent(false);
+    await refreshCashContext();
+  }, [refreshCashContext]);
+
+  // Synchronize summary & movements whenever currentSession changes or invalidates on store/user switch
+  useEffect(() => {
+    let cancelled = false;
+    if (!currentSession?.id) {
+      setSessionSummary(null);
+      setMovements([]);
+      return;
     }
-  }, [selectedStoreId]);
+
+    if (currentSession.summary) {
+      setSessionSummary(currentSession.summary);
+    }
+
+    api
+      .getCashSessionSummary(currentSession.id)
+      .then((sum) => {
+        if (!cancelled && sum) {
+          setSessionSummary(sum);
+        }
+      })
+      .catch(() => {
+        if (!cancelled && !currentSession.summary) {
+          setSessionSummary(null);
+        }
+      });
+
+    loadSessionMovements(currentSession.id);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentSession?.id, currentSession?.updatedAt, currentSession?.currentResponsibleUserId]);
 
   // Load movements for current session
   const loadSessionMovements = async (sessionId: string) => {
@@ -266,28 +282,28 @@ export const CashView: React.FC<CashViewProps> = ({
     transferFilterEndDate,
   ]);
 
-  // Initial load
+  // Tab data load on tab/store change
   useEffect(() => {
-    if (activeTab === 'current') {
-      loadCurrentSession();
-    } else if (activeTab === 'transfers' || activeTab === 'pending_transfers') {
+    if (!selectedStoreId) return;
+    if (activeTab === 'transfers' || activeTab === 'pending_transfers') {
       loadTransfers();
     } else if (activeTab === 'history') {
       loadHistory();
     } else if (activeTab === 'registers') {
       loadRegisters();
     }
-  }, [activeTab, selectedStoreId, loadCurrentSession, loadTransfers, loadHistory, loadRegisters]);
+  }, [activeTab, selectedStoreId, loadTransfers, loadHistory, loadRegisters]);
 
-  // Listener para sincronización reactiva entre módulos sin recargar página
+  // Listener para sincronización reactiva de transferencias entre módulos sin recargar página
   useEffect(() => {
     const handleCashSessionUpdated = () => {
-      loadCurrentSession();
-      loadTransfers();
+      if (activeTab === 'transfers' || activeTab === 'pending_transfers') {
+        loadTransfers();
+      }
     };
     window.addEventListener('cash-session-updated', handleCashSessionUpdated);
     return () => window.removeEventListener('cash-session-updated', handleCashSessionUpdated);
-  }, [loadCurrentSession, loadTransfers]);
+  }, [activeTab, loadTransfers]);
 
   // Reload movements if filter changes
   useEffect(() => {
@@ -491,28 +507,53 @@ export const CashView: React.FC<CashViewProps> = ({
               <p className="text-xs font-bold text-slate-500">Verificando estado de caja...</p>
             </div>
           ) : !currentSession ? (
-            /* NO OPEN SESSION BANNER */
+            /* NO OPEN SESSION BANNER FOR SELECTED STORE */
             <div className="bg-white rounded-3xl p-8 sm:p-12 border border-slate-200/80 shadow-xs text-center max-w-xl mx-auto space-y-4">
               <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto shadow-2xs border border-amber-200/60">
                 <span className="material-symbols-outlined text-3xl">lock</span>
               </div>
               <h3 className="text-xl font-black text-slate-900">
-                No tienes un turno de caja abierto
+                No existe una caja abierta para la tienda seleccionada
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                Para registrar ventas en el POS, cobrar en efectivo o procesar pagos presenciales,
+                {selectedStore
+                  ? `Actualmente no hay ningún turno abierto en ${selectedStore.name}. `
+                  : ''}
+                Para registrar ventas en el POS, cobrar en efectivo o procesar pagos presenciales en esta tienda,
                 debes abrir un turno indicando el fondo inicial de la gaveta.
               </p>
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsOpenModalOpen(true)}
-                  className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-xs shadow-indigo-600/30 transition-all flex items-center gap-2 mx-auto cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-base">lock_open</span>
-                  <span>Abrir Turno de Caja</span>
-                </button>
-              </div>
+
+              {operatingContext.otherStoreOpenSessions.length > 0 && (
+                <div className="p-3.5 bg-indigo-50 border border-indigo-200 rounded-2xl text-xs text-indigo-900 space-y-2 text-left">
+                  <p className="font-semibold">
+                    Tienes un turno abierto actualmente en{' '}
+                    <strong>{operatingContext.otherStoreOpenSessions[0].storeName}</strong> (
+                    {operatingContext.otherStoreOpenSessions[0].cashRegisterName}).
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedStoreId(operatingContext.otherStoreOpenSessions[0].storeId)
+                    }
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition cursor-pointer"
+                  >
+                    Cambiar a {operatingContext.otherStoreOpenSessions[0].storeName}
+                  </button>
+                </div>
+              )}
+
+              {operatingContext.canOpenRegister && (
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsOpenModalOpen(true)}
+                    className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-xs shadow-indigo-600/30 transition-all flex items-center gap-2 mx-auto cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-base">lock_open</span>
+                    <span>Abrir Turno de Caja</span>
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             /* ACTIVE SESSION VIEW */
@@ -708,7 +749,7 @@ export const CashView: React.FC<CashViewProps> = ({
 
                   <button
                     type="button"
-                    disabled={!isSessionOpen || !isCurrentResponsible || !allowCashIn}
+                    disabled={!operatingContext.canCashIn}
                     title={
                       !isSessionOpen
                         ? 'La caja se encuentra cerrada.'
@@ -719,12 +760,12 @@ export const CashView: React.FC<CashViewProps> = ({
                             : undefined
                     }
                     onClick={() => {
-                      if (!isSessionOpen || !isCurrentResponsible || !allowCashIn) return;
+                      if (!operatingContext.canCashIn) return;
                       setMovementModalType('CASH_IN');
                       setIsMovementModalOpen(true);
                     }}
                     className={`min-h-[40px] sm:min-h-0 justify-center px-3.5 sm:px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 ${
-                      !isSessionOpen || !isCurrentResponsible || !allowCashIn
+                      !operatingContext.canCashIn
                         ? 'opacity-40 cursor-not-allowed bg-slate-400 hover:bg-slate-400'
                         : 'cursor-pointer'
                     }`}
@@ -735,7 +776,7 @@ export const CashView: React.FC<CashViewProps> = ({
 
                   <button
                     type="button"
-                    disabled={!isSessionOpen || !isCurrentResponsible || !allowCashOut}
+                    disabled={!operatingContext.canCashOut}
                     title={
                       !isSessionOpen
                         ? 'La caja se encuentra cerrada.'
@@ -746,12 +787,12 @@ export const CashView: React.FC<CashViewProps> = ({
                             : undefined
                     }
                     onClick={() => {
-                      if (!isSessionOpen || !isCurrentResponsible || !allowCashOut) return;
+                      if (!operatingContext.canCashOut) return;
                       setMovementModalType('CASH_OUT');
                       setIsMovementModalOpen(true);
                     }}
                     className={`min-h-[40px] sm:min-h-0 justify-center px-3.5 sm:px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 ${
-                      !isSessionOpen || !isCurrentResponsible || !allowCashOut
+                      !operatingContext.canCashOut
                         ? 'opacity-40 cursor-not-allowed bg-slate-400 hover:bg-slate-400'
                         : 'cursor-pointer'
                     }`}
@@ -762,16 +803,16 @@ export const CashView: React.FC<CashViewProps> = ({
 
                   <button
                     type="button"
-                    disabled={!isSessionOpen || (isSessionOccupiedByOtherUser && !isAdmin)}
+                    disabled={!operatingContext.canClose}
                     title={
                       !isSessionOpen
                         ? 'La caja se encuentra cerrada.'
-                        : isSessionOccupiedByOtherUser && !isAdmin
+                        : !operatingContext.canClose
                           ? 'La caja está asignada a otro cajero.'
                           : undefined
                     }
                     onClick={() => {
-                      if (!isSessionOpen || (isSessionOccupiedByOtherUser && !isAdmin)) return;
+                      if (!operatingContext.canClose) return;
                       setIsCloseModalOpen(true);
                     }}
                     className="min-h-[40px] sm:min-h-0 justify-center px-3.5 sm:px-4 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-slate-950 text-xs font-black rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
@@ -1948,9 +1989,15 @@ export const CashView: React.FC<CashViewProps> = ({
       <OpenCashModal
         isOpen={isOpenModalOpen}
         onClose={() => setIsOpenModalOpen(false)}
-        onSuccess={() => {
+        onSuccess={(createdSession) => {
           showToast('Turno de caja abierto correctamente');
+          if (createdSession?.storeId && createdSession.storeId !== selectedStoreId) {
+            setSelectedStoreId(createdSession.storeId);
+          }
           loadCurrentSession();
+          try {
+            window.dispatchEvent(new CustomEvent('cash-session-updated'));
+          } catch {}
         }}
         currentUser={currentUser}
         stores={stores}
@@ -1967,6 +2014,9 @@ export const CashView: React.FC<CashViewProps> = ({
         onSuccess={() => {
           showToast('Turno de caja cerrado correctamente');
           loadCurrentSession();
+          try {
+            window.dispatchEvent(new CustomEvent('cash-session-updated'));
+          } catch {}
         }}
         session={currentSession}
       />
@@ -1977,6 +2027,9 @@ export const CashView: React.FC<CashViewProps> = ({
         onSuccess={() => {
           showToast('Movimiento registrado en caja');
           loadCurrentSession();
+          try {
+            window.dispatchEvent(new CustomEvent('cash-session-updated'));
+          } catch {}
         }}
         session={currentSession}
         summary={sessionSummary}

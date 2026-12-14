@@ -23,6 +23,8 @@ interface CheckoutModalProps {
   items: CartItem[];
   total: number;
   cashSession?: CashSession | null;
+  canSell?: boolean;
+  blockMessage?: string | null;
   initialPayments?: { method: SalePaymentMethod; amount: number | string; reference?: string }[];
   initialNotes?: string;
   isEditing?: boolean;
@@ -38,6 +40,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   items,
   total,
   cashSession,
+  canSell,
+  blockMessage,
   initialPayments,
   initialNotes,
   isEditing,
@@ -183,7 +187,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       if (creditLimitExceeded) return false;
     }
 
-    if (!cashSession || cashSession.status !== 'OPEN') {
+    const isSessionValidForStore = Boolean(
+      cashSession &&
+        cashSession.status === 'OPEN' &&
+        (!cashSession.storeId || cashSession.storeId === store.id),
+    );
+    const effectiveCanSell =
+      canSell !== undefined ? canSell && isSessionValidForStore : isSessionValidForStore;
+
+    if (!effectiveCanSell) {
       return false;
     }
 
@@ -199,6 +211,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     selectedClient,
     creditLimitExceeded,
     cashSession,
+    canSell,
+    store.id,
   ]);
 
   // Handle payment method change for a row
@@ -339,9 +353,17 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
     setError(null);
 
-    // 0. Validate open cash session
-    if (!cashSession || cashSession.status !== 'OPEN') {
-      setError('No existe una caja abierta. Debes abrir un turno antes de registrar ventas.');
+    // 0. Validate open cash session & operating ownership for selected store
+    const isSessionValidForStore = Boolean(
+      cashSession &&
+        cashSession.status === 'OPEN' &&
+        (!cashSession.storeId || cashSession.storeId === store.id),
+    );
+    if (!isSessionValidForStore || canSell === false) {
+      setError(
+        blockMessage ||
+          'No existe una caja abierta para esta tienda. Debes abrir un turno antes de registrar ventas.',
+      );
       return;
     }
 
@@ -447,15 +469,19 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         {/* Content Body */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
           {/* Cash Session Status Banner */}
-          {(!cashSession || cashSession.status !== 'OPEN') && (
+          {(!cashSession ||
+            cashSession.status !== 'OPEN' ||
+            (cashSession.storeId && cashSession.storeId !== store.id) ||
+            canSell === false) && (
             <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-800 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[18px] text-amber-600 shrink-0">warning</span>
                 <span className="font-semibold">
-                  No existe una caja abierta. Debes abrir un turno antes de registrar ventas.
+                  {blockMessage ||
+                    'No existe una caja abierta. Debes abrir un turno antes de registrar ventas.'}
                 </span>
               </div>
-              {onOpenCashSessionModal && (
+              {onOpenCashSessionModal && (!cashSession || cashSession.status !== 'OPEN') && (
                 <button
                   type="button"
                   onClick={() => {

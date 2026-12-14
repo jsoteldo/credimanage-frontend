@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Product, Location, Client, CreateSalePayload, Sale, CashSession, CashTransfer, User } from '../../types';
+import { Product, Location, Client, CreateSalePayload, Sale, CashTransfer, User } from '../../types';
 import { formatCurrency } from '../../utils/loanCalculations';
+import {
+  getActiveStoreLocations,
+  useCashOperatingContext,
+} from '../../utils/cashOperatingContext';
 import { api } from '../../services/api';
 import { ClientSelector } from '../ClientSelector';
 import { CheckoutModal } from './CheckoutModal';
@@ -32,6 +36,8 @@ interface PosScreenProps {
   products: Product[];
   clients: Client[];
   currentUser?: User | null;
+  selectedStoreId?: string;
+  onSelectStoreId?: (storeId: string) => void;
   onSaleCreated?: (sale: Sale) => void;
   onViewSalesHistory?: () => void;
   onRefreshData?: () => void;
@@ -43,30 +49,31 @@ export const PosScreen: React.FC<PosScreenProps> = ({
   products,
   clients,
   currentUser,
+  selectedStoreId: controlledStoreId,
+  onSelectStoreId,
   onSaleCreated,
   onViewSalesHistory,
   onRefreshData,
   onNavigateToStoreRegisters,
 }) => {
-  // Filter active stores only
+  // Filter active stores using canonical shared helper
   const storeLocations = useMemo(() => {
-    return locations.filter((loc) => loc.active && (loc.type === 'STORE' || !loc.type));
+    return getActiveStoreLocations(locations);
   }, [locations]);
 
-  // Selected Store
-  const [selectedStoreId, setSelectedStoreId] = useState<string>(() => {
-    return storeLocations.length > 0 ? storeLocations[0].id : '';
+  // Unified store & cash operating context (Secciones 2, 3, 4, 8, 9, 11, 14, 15, 23)
+  const {
+    selectedStoreId,
+    selectedStore,
+    setSelectedStoreId,
+    operatingContext,
+    refreshCashContext,
+  } = useCashOperatingContext({
+    stores: storeLocations,
+    currentUser,
+    selectedStoreId: controlledStoreId,
+    onSelectStoreId,
   });
-
-  useEffect(() => {
-    if ((!selectedStoreId || !storeLocations.some((s) => s.id === selectedStoreId)) && storeLocations.length > 0) {
-      setSelectedStoreId(storeLocations[0].id);
-    }
-  }, [storeLocations, selectedStoreId]);
-
-  const selectedStore = useMemo(() => {
-    return storeLocations.find((s) => s.id === selectedStoreId) || null;
-  }, [storeLocations, selectedStoreId]);
 
   // Store stocks state (storeId -> Map<productId, { quantity, minimumStock }>)
   const [storeStocks, setStoreStocks] = useState<
@@ -135,60 +142,38 @@ export const PosScreen: React.FC<PosScreenProps> = ({
   const [transferToConfirmReception, setTransferToConfirmReception] = useState<CashTransfer | null>(null);
   const [transferToConfirmDelivery, setTransferToConfirmDelivery] = useState<CashTransfer | null>(null);
 
-  // Cash Session State (Etapa 3)
-  const [activeCashSession, setActiveCashSession] = useState<CashSession | null>(null);
-  const [loadingCashSession, setLoadingCashSession] = useState<boolean>(false);
-
-  const responsibleUserId =
-    activeCashSession?.currentResponsibleUserId ||
-    activeCashSession?.openedByUserId ||
-    null;
-
-  const isOccupiedByOtherUser = Boolean(
-    activeCashSession &&
-    activeCashSession.status === 'OPEN' &&
-    currentUser?.id &&
-    responsibleUserId &&
-    responsibleUserId !== currentUser.id,
-  );
+  // Derived from unified operatingContext (Etapa 3 + Arquitectura de Resolución Única)
+  const activeCashSession = operatingContext.session;
+  const responsibleUserId = operatingContext.currentOperatorId;
+  const isOccupiedByOtherUser = operatingContext.isOccupiedByOtherUser;
+  const canSellInPos = operatingContext.canSell;
+  const currentOperatorName =
+    operatingContext.currentOperator?.name ||
+    activeCashSession?.currentResponsibleUser?.name ||
+    activeCashSession?.openedByUser?.name ||
+    'otro cajero';
 
   const loadCashSession = useCallback(async () => {
-    if (!selectedStoreId) return;
-    setLoadingCashSession(true);
+    await refreshCashContext();
     try {
-      const sess = await api.getCurrentCashSession(selectedStoreId);
-      setActiveCashSession(sess);
-      const respId = sess?.currentResponsibleUserId || sess?.openedByUserId || null;
-      if (
-        sess &&
-        sess.status === 'OPEN' &&
-        currentUser?.id &&
-        respId &&
-        respId !== currentUser.id
-      ) {
-        setShowOccupiedModal(true);
-      } else {
-        setShowOccupiedModal(false);
-      }
-    } catch {
-      setActiveCashSession(null);
-    } finally {
-      setLoadingCashSession(false);
+      window.dispatchEvent(new CustomEvent('cash-session-updated'));
+    } catch {}
+  }, [refreshCashContext]);
+
+  const prevOccupiedSessionKeyRef = useRef<string>('');
+  useEffect(() => {
+    const key =
+      isOccupiedByOtherUser && activeCashSession
+        ? `${currentUser?.id || ''}::${selectedStoreId}::${activeCashSession.id}::${responsibleUserId || ''}`
+        : '';
+    if (key && key !== prevOccupiedSessionKeyRef.current) {
+      prevOccupiedSessionKeyRef.current = key;
+      setShowOccupiedModal(true);
+    } else if (!key) {
+      prevOccupiedSessionKeyRef.current = '';
+      setShowOccupiedModal(false);
     }
-  }, [selectedStoreId, currentUser?.id]);
-
-  useEffect(() => {
-    loadCashSession();
-  }, [loadCashSession]);
-
-  // Sincronización reactiva en tiempo real ante eventos de transferencia de caja
-  useEffect(() => {
-    const handleCashSessionUpdated = () => {
-      loadCashSession();
-    };
-    window.addEventListener('cash-session-updated', handleCashSessionUpdated);
-    return () => window.removeEventListener('cash-session-updated', handleCashSessionUpdated);
-  }, [loadCashSession]);
+  }, [isOccupiedByOtherUser, activeCashSession, currentUser?.id, selectedStoreId, responsibleUserId]);
 
   // Focus search input on mount and after actions
   useEffect(() => {
@@ -487,7 +472,7 @@ export const PosScreen: React.FC<PosScreenProps> = ({
         {/* Store Selector & Cash Session Indicator */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Cash Session Status */}
-          {activeCashSession && activeCashSession.status === 'OPEN' ? (
+          {operatingContext.isSessionOpen && activeCashSession ? (
             isOccupiedByOtherUser ? (
               <button
                 type="button"
@@ -497,18 +482,21 @@ export const PosScreen: React.FC<PosScreenProps> = ({
                 <span className="w-2 h-2 rounded-full bg-amber-600 animate-pulse" />
                 <span>
                   {activeCashSession.cashRegister?.name || 'Caja'} · En uso por{' '}
-                  {activeCashSession.currentResponsibleUser?.name ||
-                    activeCashSession.openedByUser?.name ||
-                    'otro usuario'}
+                  {currentOperatorName}
                 </span>
               </button>
             ) : (
               <div className="flex items-center gap-1.5">
                 <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-700 shrink-0">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>{activeCashSession.cashRegister?.name || 'Caja'} · Turno abierto</span>
+                  <span>
+                    {activeCashSession.cashRegister?.name || 'Caja'} · Turno abierto
+                    {operatingContext.currentOperator?.name
+                      ? ` (${operatingContext.currentOperator.name})`
+                      : ''}
+                  </span>
                 </div>
-                {currentUser && responsibleUserId === currentUser.id && (
+                {operatingContext.isCurrentOperator && currentUser && (
                   <button
                     type="button"
                     onClick={() => setShowRequestTransferModal(true)}
@@ -520,7 +508,7 @@ export const PosScreen: React.FC<PosScreenProps> = ({
                 )}
               </div>
             )
-          ) : (
+          ) : operatingContext.canOpenRegister ? (
             <button
               type="button"
               onClick={() => setShowOpenCashModal(true)}
@@ -529,7 +517,7 @@ export const PosScreen: React.FC<PosScreenProps> = ({
               <span className="material-symbols-outlined text-[16px]">lock_open</span>
               <span>Abrir Caja</span>
             </button>
-          )}
+          ) : null}
 
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-bold text-slate-600 uppercase tracking-wider shrink-0">
@@ -984,22 +972,45 @@ export const PosScreen: React.FC<PosScreenProps> = ({
               </span>
             </div>
 
-            {(!activeCashSession || activeCashSession.status !== 'OPEN') && (
+            {!operatingContext.isSessionOpen && selectedStore && (
               <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-800 space-y-2">
                 <div className="flex items-center gap-1.5 font-bold">
                   <span className="material-symbols-outlined text-amber-600 text-base">warning</span>
-                  <span>Caja cerrada</span>
+                  <span>Sin caja abierta en {selectedStore.name}</span>
                 </div>
                 <p className="text-[11px] text-amber-700">
-                  No existe una caja abierta para esta tienda. Debes abrir un turno antes de registrar ventas.
+                  No existe una caja abierta para esta tienda. Debes abrir un turno en{' '}
+                  <strong>{selectedStore.name}</strong> o seleccionar una tienda con turno activo antes de registrar ventas.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setShowOpenCashModal(true)}
-                  className="w-full py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-xs transition cursor-pointer"
-                >
-                  Abrir Turno de Caja
-                </button>
+
+                {operatingContext.otherStoreOpenSessions.length > 0 && (
+                  <div className="p-2.5 bg-indigo-50 border border-indigo-200 rounded-lg text-[11px] text-indigo-900 space-y-1.5">
+                    <p className="font-semibold">
+                      Tienes un turno abierto en{' '}
+                      <strong>{operatingContext.otherStoreOpenSessions[0].storeName}</strong> (
+                      {operatingContext.otherStoreOpenSessions[0].cashRegisterName}).
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedStoreId(operatingContext.otherStoreOpenSessions[0].storeId)
+                      }
+                      className="w-full py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs transition cursor-pointer"
+                    >
+                      Cambiar a {operatingContext.otherStoreOpenSessions[0].storeName}
+                    </button>
+                  </div>
+                )}
+
+                {operatingContext.canOpenRegister && (
+                  <button
+                    type="button"
+                    onClick={() => setShowOpenCashModal(true)}
+                    className="w-full py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-xs transition cursor-pointer"
+                  >
+                    Abrir Turno de Caja
+                  </button>
+                )}
               </div>
             )}
 
@@ -1007,28 +1018,47 @@ export const PosScreen: React.FC<PosScreenProps> = ({
               <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 space-y-2">
                 <div className="flex items-center gap-1.5 font-bold">
                   <span className="material-symbols-outlined text-amber-600 text-base">lock</span>
-                  <span>Caja actualmente en uso</span>
+                  <span>Caja actualmente en uso por {currentOperatorName}</span>
                 </div>
                 <p className="text-[11px] text-amber-800">
-                  Asignada a{' '}
-                  <strong>
-                    {activeCashSession.currentResponsibleUser?.name ||
-                      activeCashSession.openedByUser?.name ||
-                      'otro cajero'}
-                  </strong>
-                  . Para continuar operando, debes solicitar o confirmar una transferencia de caja.
+                  La caja está siendo operada por <strong>{currentOperatorName}</strong>. Para
+                  continuar operando en esta tienda, debes solicitar o confirmar una transferencia de caja.
                 </p>
+                {operatingContext.pendingTransfer && (
+                  <p className="text-[11px] text-indigo-800 font-semibold">
+                    Solicitud activa #{operatingContext.pendingTransfer.requestNumber} (
+                    {operatingContext.pendingTransfer.status === 'APPROVED'
+                      ? 'Aprobada'
+                      : 'Pendiente'}
+                    )
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowOccupiedModal(true)}
                   className="w-full py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs transition cursor-pointer"
                 >
-                  {activeCashSession.activeTransfer
+                  {operatingContext.pendingTransfer
                     ? 'Ver solicitud / Confirmar recepción'
                     : 'Solicitar transferencia de caja'}
                 </button>
               </div>
             )}
+
+            {operatingContext.isSessionOpen &&
+              !isOccupiedByOtherUser &&
+              operatingContext.blockReason === 'INSUFFICIENT_POS_PERMISSIONS' && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold">
+                    <span className="material-symbols-outlined text-rose-600 text-base">block</span>
+                    <span>Sin permisos de venta POS</span>
+                  </div>
+                  <p className="text-[11px] text-rose-700">
+                    {operatingContext.blockMessage ||
+                      'No cuentas con permisos para registrar ventas en el Punto de Venta.'}
+                  </p>
+                </div>
+              )}
 
             <div className="pt-2 space-y-2">
               <button
@@ -1037,9 +1067,7 @@ export const PosScreen: React.FC<PosScreenProps> = ({
                 disabled={
                   cart.length === 0 ||
                   !selectedStore ||
-                  !activeCashSession ||
-                  activeCashSession.status !== 'OPEN' ||
-                  isOccupiedByOtherUser
+                  !canSellInPos
                 }
                 className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 disabled:opacity-50 transition-all cursor-pointer"
               >
@@ -1109,6 +1137,8 @@ export const PosScreen: React.FC<PosScreenProps> = ({
           store={selectedStore}
           selectedClient={selectedClient}
           cashSession={activeCashSession}
+          canSell={canSellInPos}
+          blockMessage={operatingContext.blockMessage}
           onOpenCashSessionModal={() => setShowOpenCashModal(true)}
           items={cart.map((c) => ({
             productId: c.productId,
@@ -1145,7 +1175,10 @@ export const PosScreen: React.FC<PosScreenProps> = ({
       <OpenCashModal
         isOpen={showOpenCashModal}
         onClose={() => setShowOpenCashModal(false)}
-        onSuccess={() => {
+        onSuccess={(createdSession) => {
+          if (createdSession?.storeId && createdSession.storeId !== selectedStoreId) {
+            setSelectedStoreId(createdSession.storeId);
+          }
           loadCashSession();
         }}
         currentUser={currentUser || null}

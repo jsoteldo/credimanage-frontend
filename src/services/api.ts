@@ -25,6 +25,7 @@ import {
   CashRegister,
   CashSession,
   CashSessionSummary,
+  CashOperatingContextResponse,
   CashMovement,
   CashTransfer,
   CashTransferModality,
@@ -853,9 +854,9 @@ export const api = {
     }),
 
   getCurrentCashSession: (storeId?: string) =>
-    request<CashSession | null>(
+    request<(CashSession & Partial<CashOperatingContextResponse>) | CashOperatingContextResponse | null>(
       storeId && storeId !== 'all'
-        ? `/api/cash/sessions/current?storeId=${storeId}`
+        ? `/api/cash/sessions/current?storeId=${encodeURIComponent(storeId)}`
         : '/api/cash/sessions/current',
     ),
 

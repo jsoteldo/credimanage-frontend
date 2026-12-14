@@ -787,6 +787,49 @@ export interface CashSession {
   sales?: Sale[];
 }
 
+export type CashOperatingBlockReason =
+  | 'NONE'
+  | 'UNAUTHENTICATED'
+  | 'STORE_REQUIRED'
+  | 'STORE_NOT_FOUND'
+  | 'INVALID_STORE_TYPE'
+  | 'NO_ACTIVE_REGISTERS_FOR_STORE'
+  | 'NO_OPEN_SESSION_FOR_SELECTED_STORE'
+  | 'OCCUPIED_BY_OTHER_USER'
+  | 'INSUFFICIENT_POS_PERMISSIONS';
+
+export interface OtherStoreOpenSessionInfo {
+  cashSessionId: string;
+  storeId: string;
+  storeName: string;
+  cashRegisterId: string;
+  cashRegisterName: string;
+}
+
+export interface CashOperatingContextResponse {
+  storeId: string | null;
+  store?: { id: string; name: string; code?: string | null; type?: string } | null;
+  cashRegisterId: string | null;
+  cashRegister?: CashRegister | null;
+  cashSessionId: string | null;
+  status: CashSessionStatus;
+  openedByUserId: string | null;
+  openedBy?: { id: string; name: string; email?: string | null } | null;
+  currentOperatorId: string | null;
+  currentOperator?: { id: string; name: string; email?: string | null } | null;
+  canOperate: boolean;
+  canSell: boolean;
+  canCashIn: boolean;
+  canCashOut: boolean;
+  canClose: boolean;
+  blockReason: CashOperatingBlockReason;
+  blockMessage: string | null;
+  pendingTransfer?: CashTransfer | null;
+  activeTransfer?: CashTransfer | null;
+  otherStoreOpenSessions?: OtherStoreOpenSessionInfo[];
+  session: CashSession | null;
+}
+
 export interface CashMovement {
   id: string;
   businessId?: string;

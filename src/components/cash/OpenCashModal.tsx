@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Location, CashRegister, User } from '../../types';
+import { Location, CashRegister, CashSession, User } from '../../types';
 import { api } from '../../services/api';
 
 interface OpenCashModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (createdSession?: CashSession) => void;
   currentUser: User | null;
   stores: Location[];
   initialStoreId?: string;
@@ -113,13 +113,13 @@ export const OpenCashModal: React.FC<OpenCashModalProps> = ({
     setError(null);
 
     try {
-      await api.openCashSession({
+      const createdSession = await api.openCashSession({
         storeId,
         cashRegisterId,
         openingCashAmount: amount,
         notes: notes.trim() || undefined,
       });
-      onSuccess();
+      onSuccess(createdSession);
       onClose();
     } catch (err: any) {
       setError(err.message || 'Error al abrir el turno de caja');
