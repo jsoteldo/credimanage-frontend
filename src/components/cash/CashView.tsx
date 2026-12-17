@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   User,
   Location,
@@ -113,6 +113,35 @@ export const CashView: React.FC<CashViewProps> = ({
   const [transferToReject, setTransferToReject] = useState<CashTransfer | null>(null);
   const [approvingTransferId, setApprovingTransferId] = useState<string | null>(null);
 
+  const movementsSeqRef = useRef<number>(0);
+  const historySeqRef = useRef<number>(0);
+  const registersSeqRef = useRef<number>(0);
+  const transfersSeqRef = useRef<number>(0);
+
+  // Limpiar estado dependiente de tienda y cerrar modales de sesión al cambiar de tienda
+  useEffect(() => {
+    movementsSeqRef.current += 1;
+    historySeqRef.current += 1;
+    registersSeqRef.current += 1;
+    transfersSeqRef.current += 1;
+    setSessionSummary(null);
+    setMovements([]);
+    setRegisters([]);
+    setTransfers([]);
+    setHistorySessions([]);
+    setHistoryPage(1);
+    setTransferFilterRegisterId('all');
+    setIsCloseModalOpen(false);
+    setIsMovementModalOpen(false);
+    setShowOccupiedModal(false);
+    setShowRequestTransferModal(false);
+    setTransferToAuthorize(null);
+    setTransferToConfirmReception(null);
+    setTransferToConfirmDelivery(null);
+    setTransferDetailItem(null);
+    setTransferToReject(null);
+  }, [selectedStoreId]);
+
   const [notification, setNotification] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -190,6 +219,7 @@ export const CashView: React.FC<CashViewProps> = ({
 
   // Load movements for current session
   const loadSessionMovements = async (sessionId: string) => {
+    const seq = ++movementsSeqRef.current;
     setLoadingMovements(true);
     try {
       const data = await api.getCashMovements({
@@ -198,16 +228,21 @@ export const CashView: React.FC<CashViewProps> = ({
         paymentMethod: movementFilterMethod !== 'all' ? movementFilterMethod : undefined,
         limit: 100,
       });
-      setMovements(data.items);
+      if (seq === movementsSeqRef.current) {
+        setMovements(data.items);
+      }
     } catch {
       // silently handle
     } finally {
-      setLoadingMovements(false);
+      if (seq === movementsSeqRef.current) {
+        setLoadingMovements(false);
+      }
     }
   };
 
   // Load history
   const loadHistory = useCallback(async () => {
+    const seq = ++historySeqRef.current;
     setLoadingHistory(true);
     try {
       const data = await api.getCashSessionsHistory({
@@ -215,6 +250,7 @@ export const CashView: React.FC<CashViewProps> = ({
         page: historyPage,
         limit: 15,
       });
+      if (seq !== historySeqRef.current) return;
       const items = Array.isArray(data?.items)
         ? data.items
         : Array.isArray(data)
@@ -223,29 +259,41 @@ export const CashView: React.FC<CashViewProps> = ({
       setHistorySessions(items);
       setHistoryTotalPages(data?.pagination?.totalPages || 1);
     } catch {
-      showToast('Error al cargar el historial de turnos', 'error');
-      setHistorySessions([]);
+      if (seq === historySeqRef.current) {
+        showToast('Error al cargar el historial de turnos', 'error');
+        setHistorySessions([]);
+      }
     } finally {
-      setLoadingHistory(false);
+      if (seq === historySeqRef.current) {
+        setLoadingHistory(false);
+      }
     }
   }, [selectedStoreId, historyPage]);
 
   // Load registers
   const loadRegisters = useCallback(async () => {
     if (!selectedStoreId) return;
+    const seq = ++registersSeqRef.current;
     setLoadingRegisters(true);
     try {
       const data = await api.getCashRegisters(selectedStoreId);
-      setRegisters(data);
+      if (seq === registersSeqRef.current) {
+        setRegisters(data);
+      }
     } catch {
-      showToast('Error al cargar las cajas de la tienda', 'error');
+      if (seq === registersSeqRef.current) {
+        showToast('Error al cargar las cajas de la tienda', 'error');
+      }
     } finally {
-      setLoadingRegisters(false);
+      if (seq === registersSeqRef.current) {
+        setLoadingRegisters(false);
+      }
     }
   }, [selectedStoreId]);
 
   // Load cash transfers (Sección 8)
   const loadTransfers = useCallback(async () => {
+    const seq = ++transfersSeqRef.current;
     setLoadingTransfers(true);
     try {
       const [transfersRes, regsRes, cashiersRes] = await Promise.all([
@@ -263,14 +311,19 @@ export const CashView: React.FC<CashViewProps> = ({
         selectedStoreId ? api.getCashRegisters(selectedStoreId).catch(() => []) : Promise.resolve([]),
         api.getAvailableCashiers(selectedStoreId || undefined).catch(() => []),
       ]);
+      if (seq !== transfersSeqRef.current) return;
       setTransfers(transfersRes?.items || []);
-      if (Array.isArray(regsRes) && regsRes.length > 0) setRegisters(regsRes);
+      if (Array.isArray(regsRes)) setRegisters(regsRes);
       if (Array.isArray(cashiersRes)) setAvailableCashiers(cashiersRes);
     } catch {
-      showToast('Error al cargar las solicitudes de transferencia de caja', 'error');
-      setTransfers([]);
+      if (seq === transfersSeqRef.current) {
+        showToast('Error al cargar las solicitudes de transferencia de caja', 'error');
+        setTransfers([]);
+      }
     } finally {
-      setLoadingTransfers(false);
+      if (seq === transfersSeqRef.current) {
+        setLoadingTransfers(false);
+      }
     }
   }, [
     selectedStoreId,

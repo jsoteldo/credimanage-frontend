@@ -820,8 +820,9 @@ export const api = {
   getCashRegisters: (storeId?: string) =>
     request<CashRegister[]>(
       storeId && storeId !== 'all'
-        ? `/api/cash/registers?storeId=${storeId}`
+        ? `/api/cash/registers?storeId=${encodeURIComponent(storeId)}`
         : '/api/cash/registers',
+      { cache: 'no-store' },
     ),
 
   createCashRegister: (data: {
@@ -853,12 +854,20 @@ export const api = {
       body: JSON.stringify({ status }),
     }),
 
-  getCurrentCashSession: (storeId?: string) =>
-    request<(CashSession & Partial<CashOperatingContextResponse>) | CashOperatingContextResponse | null>(
+  getCurrentCashSession: async (storeId?: string) => {
+    const res = await request<
+      (CashSession & Partial<CashOperatingContextResponse>) | CashOperatingContextResponse | null
+    >(
       storeId && storeId !== 'all'
         ? `/api/cash/sessions/current?storeId=${encodeURIComponent(storeId)}`
         : '/api/cash/sessions/current',
-    ),
+      { cache: 'no-store' },
+    );
+    if (!res || (typeof res === 'object' && Object.keys(res).length === 0)) {
+      return null;
+    }
+    return res;
+  },
 
   openCashSession: (data: {
     cashRegisterId: string;
@@ -1036,7 +1045,7 @@ export const api = {
     return request<{
       items: CashTransfer[];
       pagination: { total: number; page: number; limit: number; totalPages: number };
-    }>(`/api/cash-transfers?${urlParams.toString()}`);
+    }>(`/api/cash-transfers?${urlParams.toString()}`, { cache: 'no-store' });
   },
 
   getCashTransfersHistory: (params?: {

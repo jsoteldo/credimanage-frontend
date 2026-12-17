@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Location, CashRegister, CashSession, User } from '../../types';
 import { api } from '../../services/api';
 
@@ -30,6 +30,7 @@ export const OpenCashModal: React.FC<OpenCashModalProps> = ({
   const [loadingRegisters, setLoadingRegisters] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const loadSeqRef = useRef<number>(0);
 
   useEffect(() => {
     if (stores && stores.length > 0) {
@@ -68,22 +69,31 @@ export const OpenCashModal: React.FC<OpenCashModalProps> = ({
   }, [isOpen, storeId]);
 
   const loadRegisters = async (sId: string) => {
+    const seq = ++loadSeqRef.current;
     setLoadingRegisters(true);
+    setRegisters([]);
+    setCashRegisterId('');
     setError(null);
     try {
       const data = await api.getCashRegisters(sId);
-      // Only active registers without an already open session
-      const available = data.filter((r) => r.status === 'ACTIVE');
+      if (seq !== loadSeqRef.current) return;
+      // Only active registers without an already open session preferred
+      const available = (data || []).filter((r) => r.status === 'ACTIVE');
       setRegisters(available);
       if (available.length > 0) {
-        setCashRegisterId(available[0].id);
+        const preferred = available.find((r) => !r.activeSession) || available[0];
+        setCashRegisterId(preferred.id);
       } else {
         setCashRegisterId('');
       }
     } catch (err: any) {
-      setError('Error al cargar las cajas de la tienda');
+      if (seq === loadSeqRef.current) {
+        setError('Error al cargar las cajas de la tienda');
+      }
     } finally {
-      setLoadingRegisters(false);
+      if (seq === loadSeqRef.current) {
+        setLoadingRegisters(false);
+      }
     }
   };
 
